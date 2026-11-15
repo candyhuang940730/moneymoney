@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 .env
 .pytest_cache/
+instance/
 
 # SQLite 資料庫與賣家上傳圖片
 instance/
