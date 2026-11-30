@@ -12,7 +12,6 @@ from flask import (
     request,
     session,
     url_for,
-    flash
 )
 from app.website.database import Database
 
@@ -64,31 +63,30 @@ def create_website_blueprint(db: Database):
             return view(*args, **kwargs)
         return wrapper
 
+    # 離開商品頁（請求其他頁面）時，把被竄改的權限憑證改回 standard。
+    # 商品頁本身、商品頁用到的 API 與靜態檔不算離開；endpoint 為 None（如 favicon 404）也略過。
+    TIER_SCOPE = {
+        "website.products",
+        "website.api_products",
+        "website.api_buy",
+        "website.api_reset_balance",
+        "static",
+    }
+
+    @website_bp.after_app_request
+    def reset_tier_when_leaving(response):
+        if (
+            request.endpoint
+            and request.endpoint not in TIER_SCOPE
+            and request.cookies.get("hydra_tier", "standard") != "standard"
+            and not any("hydra_tier" in h for h in response.headers.getlist("Set-Cookie"))
+        ):
+            response.set_cookie("hydra_tier", "standard", samesite="Lax")
+        return response
+
     @website_bp.get("/")
     def index():
         return render_template("website/login.html", current_user=load_site_user())
-
-    @website_bp.route("/register", methods=["GET", "POST"])
-    def register():
-        if load_site_user() is not None:
-            return redirect(url_for("website.index"))
-
-        if request.method == "GET":
-            return render_template("website/register.html")
-
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
-        confirm_password = request.form.get("confirm_password", "")
-        error = db.add_user(username, password, confirm_password)
-        if error is not None:
-            return render_template(
-                "website/register.html",
-                register_error=error,
-                username=username,
-            ), 400
-
-        flash("帳號已建立，請登入地下網站。", "success")
-        return redirect(url_for("website.index"))
 
     @website_bp.post("/login")
     def login():
@@ -103,12 +101,17 @@ def create_website_blueprint(db: Database):
 
         session.clear()
         session["site_user_id"] = result["id"]
-        return redirect(url_for("website.products"))
+        # 每次登入都重設權限憑證，避免上一次竄改的 hydra_tier 帶到新的登入
+        response = redirect(url_for("website.index"))
+        response.set_cookie("hydra_tier", "standard", samesite="Lax")
+        return response
 
     @website_bp.post("/logout")
     def logout():
         session.pop("site_user_id", None)
-        return redirect(url_for("website.index"))
+        response = redirect(url_for("website.index"))
+        response.delete_cookie("hydra_tier")
+        return response
 
     # 商品清單頁面（BTC 計價，正常商品頁面初始 0 BTC）
     @website_bp.route("/products", methods=["GET", "POST"])
