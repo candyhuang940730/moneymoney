@@ -140,7 +140,7 @@ def create_website_blueprint(db: Database):
         session.clear()
         session["site_user_id"] = result["id"]
         # 每次登入都重設權限憑證，避免上一次竄改的 hydra_tier 帶到新的登入
-        response = redirect(url_for("website.index"))
+        response = redirect(url_for("website.products"))
         response.set_cookie("hydra_tier", "standard", samesite="Lax")
         return response
 

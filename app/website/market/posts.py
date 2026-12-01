@@ -2,18 +2,20 @@
 
 圖片上傳已停用：商品視覺由前端依「category」產生科技圖示。
 為了相容既有資料，資料表的 image_filename 欄位暫時保留，不再讀寫圖片檔案。
-注意：seller01 仍是原有的本機測試身分；正式上線需另行整合賣家驗證。
+正式商品管理採用登入 Session 與貼文擁有者檢查；IDOR 教學資料維持獨立。
 """
 
 import os
 import sqlite3
 from contextlib import closing
+from functools import wraps
 from pathlib import Path
 
 from flask import (
     Blueprint,
     abort,
     current_app,
+    g,
     redirect,
     render_template,
     request,
@@ -24,6 +26,32 @@ posts_bp = Blueprint("posts", __name__, url_prefix="/site/posts")
 
 CATEGORIES = ["電子產品", "服飾配件", "生活用品", "遊戲娛樂", "收藏商品", "其他"]
 STATUSES = {"active": "上架中", "inactive": "已下架", "draft": "草稿"}
+
+
+def seller_required(view):
+    """限制賣家管理路由；身分資料僅從伺服器登入 Session 取得。"""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        # 評論模組已有共用的 Session 使用者查詢函式；延遲匯入避免循環參照。
+        from app.website.market.reviews import current_site_user
+
+        user = current_site_user()
+        if user is None:
+            return redirect(url_for("website.index"))
+        if not (bool(user["is_admin"]) or user["user_role"] == "seller"):
+            abort(403, description="只有賣家或管理員可以操作賣家功能")
+        g.current_seller = user
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def require_post_owner(post):
+    """正常貼文必須由作者本人（或管理員）管理。"""
+    user = g.current_seller
+    if post is None or (
+        not bool(user["is_admin"]) and post["author"] != user["UserName"]
+    ):
+        abort(404)
 
 
 # =================================
@@ -138,6 +166,7 @@ def post_list():
 
 
 @posts_bp.route("/create", methods=["GET", "POST"])
+@seller_required
 def create_post():
     if request.method == "POST":
         title = request.form.get("title", "").strip()
@@ -151,8 +180,8 @@ def create_post():
 
         price, category, status = get_product_fields()
 
-        # 仍沿用原專題的本機測試賣家，登入權限之後另行串接。
-        author = "seller01"
+        # 直接使用已登入的賣家帳號，避免使用者自行指定文章作者。
+        author = g.current_seller["UserName"]
 
         with closing(get_db()) as conn:
             conn.execute(
@@ -207,6 +236,7 @@ def post_detail(post_id):
 
 
 @posts_bp.route("/<int:post_id>/edit", methods=["GET", "POST"])
+@seller_required
 def edit_post(post_id):
     with closing(get_db()) as conn:
         row = conn.execute(
@@ -218,8 +248,7 @@ def edit_post(post_id):
             (post_id,),
         ).fetchone()
 
-    if row is None:
-        abort(404)
+    require_post_owner(row)
 
     post = dict(row)
 
@@ -236,18 +265,23 @@ def edit_post(post_id):
         price, category, status = get_product_fields()
 
         with closing(get_db()) as conn:
-            conn.execute(
-                """
-                UPDATE seller_posts
-                SET title = ?,
-                    content = ?,
-                    price = ?,
-                    category = ?,
-                    status = ?
-                WHERE id = ?
-            """,
-                (title, content, price, category, status, post_id),
-            )
+            values = (title, content, price, category, status, post_id)
+            if g.current_seller["is_admin"]:
+                result = conn.execute(
+                    """UPDATE seller_posts
+                       SET title = ?, content = ?, price = ?, category = ?, status = ?
+                       WHERE id = ?""",
+                    values,
+                )
+            else:
+                result = conn.execute(
+                    """UPDATE seller_posts
+                       SET title = ?, content = ?, price = ?, category = ?, status = ?
+                       WHERE id = ? AND author = ?""",
+                    (*values, g.current_seller["UserName"]),
+                )
+            if result.rowcount != 1:
+                abort(404)
             conn.commit()
 
         return redirect(url_for("posts.seller_preview", post_id=post_id))
@@ -266,27 +300,26 @@ def edit_post(post_id):
 
 
 @posts_bp.route("/<int:post_id>/delete", methods=["POST"])
+@seller_required
 def delete_post(post_id):
     with closing(get_db()) as conn:
         row = conn.execute(
-            """
-            SELECT id
-            FROM seller_posts
-            WHERE id = ?
-        """,
+            "SELECT id, author FROM seller_posts WHERE id = ?",
             (post_id,),
         ).fetchone()
+        require_post_owner(row)
 
-        if row is None:
+        if g.current_seller["is_admin"]:
+            result = conn.execute(
+                "DELETE FROM seller_posts WHERE id = ?", (post_id,)
+            )
+        else:
+            result = conn.execute(
+                "DELETE FROM seller_posts WHERE id = ? AND author = ?",
+                (post_id, g.current_seller["UserName"]),
+            )
+        if result.rowcount != 1:
             abort(404)
-
-        conn.execute(
-            """
-            DELETE FROM seller_posts
-            WHERE id = ?
-        """,
-            (post_id,),
-        )
         conn.commit()
 
     return redirect(url_for("posts.post_list"))
@@ -298,8 +331,10 @@ def delete_post(post_id):
 
 
 @posts_bp.route("/dashboard")
+@seller_required
 def seller_dashboard():
-    seller = "seller01"  # 本機測試用
+    seller = g.current_seller["UserName"]
+    is_admin = bool(g.current_seller["is_admin"])
 
     keyword = request.args.get("q", "").strip()[:100]
     selected_status = request.args.get("status", "all")
@@ -327,15 +362,16 @@ def seller_dashboard():
     page = max(page, 1)
 
     with closing(get_db()) as conn:
-        count_rows = conn.execute(
-            """
-            SELECT status, COUNT(*) AS total
-            FROM seller_posts
-            WHERE author = ?
-            GROUP BY status
-        """,
-            (seller,),
-        ).fetchall()
+        if is_admin:
+            count_rows = conn.execute(
+                "SELECT status, COUNT(*) AS total FROM seller_posts GROUP BY status"
+            ).fetchall()
+        else:
+            count_rows = conn.execute(
+                """SELECT status, COUNT(*) AS total
+                   FROM seller_posts WHERE author = ? GROUP BY status""",
+                (seller,),
+            ).fetchall()
 
         counts = {"all": 0, "active": 0, "inactive": 0, "draft": 0}
 
@@ -344,8 +380,8 @@ def seller_dashboard():
                 counts[row["status"]] = row["total"]
                 counts["all"] += row["total"]
 
-        conditions = ["author = ?"]
-        parameters = [seller]
+        conditions = [] if is_admin else ["author = ?"]
+        parameters = [] if is_admin else [seller]
 
         if selected_status != "all":
             conditions.append("status = ?")
@@ -356,7 +392,7 @@ def seller_dashboard():
             pattern = f"%{keyword}%"
             parameters.extend([pattern, pattern])
 
-        where_clause = " AND ".join(conditions)
+        where_clause = " AND ".join(conditions) if conditions else "1 = 1"
 
         total = conn.execute(
             f"""
@@ -400,21 +436,14 @@ def seller_dashboard():
 
 
 @posts_bp.route("/dashboard/preview/<int:post_id>")
+@seller_required
 def seller_preview(post_id):
-    seller = "seller01"
-
     with closing(get_db()) as conn:
         row = conn.execute(
-            """
-            SELECT *
-            FROM seller_posts
-            WHERE id = ? AND author = ?
-        """,
-            (post_id, seller),
+            "SELECT * FROM seller_posts WHERE id = ?",
+            (post_id,),
         ).fetchone()
-
-    if row is None:
-        abort(404)
+    require_post_owner(row)
 
     return render_template(
         "website/posts/detail.html",
@@ -429,34 +458,30 @@ def seller_preview(post_id):
 
 
 @posts_bp.route("/<int:post_id>/toggle-status", methods=["POST"])
+@seller_required
 def toggle_post_status(post_id):
-    seller = "seller01"
-
     with closing(get_db()) as conn:
         row = conn.execute(
-            """
-            SELECT status
-            FROM seller_posts
-            WHERE id = ? AND author = ?
-        """,
-            (post_id, seller),
+            "SELECT status, author FROM seller_posts WHERE id = ?",
+            (post_id,),
         ).fetchone()
-
-        if row is None:
-            abort(404)
-
+        require_post_owner(row)
         if row["status"] == "draft":
             abort(400, description="請先編輯草稿")
 
         new_status = "inactive" if row["status"] == "active" else "active"
-        conn.execute(
-            """
-            UPDATE seller_posts
-            SET status = ?
-            WHERE id = ? AND author = ?
-        """,
-            (new_status, post_id, seller),
-        )
+        if g.current_seller["is_admin"]:
+            result = conn.execute(
+                "UPDATE seller_posts SET status = ? WHERE id = ?",
+                (new_status, post_id),
+            )
+        else:
+            result = conn.execute(
+                "UPDATE seller_posts SET status = ? WHERE id = ? AND author = ?",
+                (new_status, post_id, g.current_seller["UserName"]),
+            )
+        if result.rowcount != 1:
+            abort(404)
         conn.commit()
 
     return redirect(url_for("posts.seller_dashboard"))
