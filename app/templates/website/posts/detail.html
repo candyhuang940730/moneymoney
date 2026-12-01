@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}
@@ -7,8 +6,7 @@
 
 {% block content %}
 
-<link rel="stylesheet"
-      href="{{ url_for('static', filename='css/posts.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/posts.css') }}">
 
 <div class="page-shell">
 
@@ -27,19 +25,16 @@
 
         <div class="header-actions">
 
-            <a class="header-link"
-               href="{{ url_for('website.index') }}">
+            <a class="header-link" href="{{ url_for('website.index') }}">
                 地下網站
             </a>
 
-            <a class="header-link"
-               href="{{ url_for('posts.post_list') }}">
+            <a class="header-link" href="{{ url_for('posts.post_list') }}">
                 商品列表
             </a>
 
             {% if is_seller_preview %}
-            <a class="header-link"
-               href="{{ url_for('posts.seller_dashboard') }}">
+            <a class="header-link" href="{{ url_for('posts.seller_dashboard') }}">
                 賣家管理中心
             </a>
             {% endif %}
@@ -56,9 +51,9 @@
             <span class="status-dot"></span>
 
             {% if is_seller_preview %}
-                SELLER TERMINAL / PRODUCT PREVIEW
+            SELLER TERMINAL / PRODUCT PREVIEW
             {% else %}
-                UNDERGROUND MARKET / PRODUCT DETAIL
+            UNDERGROUND MARKET / PRODUCT DETAIL
             {% endif %}
         </div>
 
@@ -69,9 +64,9 @@
                 POST-{{ "%03d"|format(post.id) }}
                 /
                 {% if is_seller_preview %}
-                    SELLER PREVIEW
+                SELLER PREVIEW
                 {% else %}
-                    MARKET PRODUCT
+                MARKET PRODUCT
                 {% endif %}
             </p>
 
@@ -97,26 +92,10 @@
             </div>
 
             <!-- 商品圖片 -->
-            {% if post.image_filename %}
-
-            <div class="seller-detail-image">
-
-                <img
-                    src="{{ url_for('posts.post_image', post_id=post.id) }}"
-                    alt="{{ post.title }}"
-                    loading="lazy"
-                >
-
-            </div>
-
-            {% else %}
-
-            <div class="seller-no-image">
-                <span>H/U</span>
-                <small>NO IMAGE AVAILABLE</small>
-            </div>
-
-            {% endif %}
+            <!-- HYDRA 大型科技展示框 -->
+            {% set tech_large = true %}
+            {% include "website/posts/_tech_visual.html" %}
+            {% set tech_large = false %}
 
             <!-- 商品資訊 -->
             <div class="seller-detail-product">
@@ -133,11 +112,11 @@
                 <span class="seller-status-badge status-{{ post.status }}">
 
                     {% if post.status == "active" %}
-                        ● 上架中
+                    ● 上架中
                     {% elif post.status == "inactive" %}
-                        ● 已下架
+                    ● 已下架
                     {% else %}
-                        ● 草稿
+                    ● 草稿
                     {% endif %}
 
                 </span>
@@ -156,21 +135,15 @@
             <div class="seller-post-actions">
 
                 <!-- 編輯商品 -->
-                <a class="seller-button"
-                   href="{{ url_for('posts.edit_post', post_id=post.id) }}">
+                <a class="seller-button" href="{{ url_for('posts.edit_post', post_id=post.id) }}">
                     編輯商品 ↗
                 </a>
 
                 <!-- 刪除商品 -->
-                <form
-                    method="POST"
-                    action="{{ url_for('posts.delete_post', post_id=post.id) }}"
-                    onsubmit="return confirm('確定要刪除這篇商品貼文嗎？');"
-                >
+                <form method="POST" action="{{ url_for('posts.delete_post', post_id=post.id) }}"
+                    onsubmit="return confirm('確定要刪除這篇商品貼文嗎？');">
 
-                    <button
-                        class="seller-delete-button"
-                        type="submit">
+                    <button class="seller-delete-button" type="submit">
                         刪除商品
                     </button>
 
@@ -181,19 +154,18 @@
             {% endif %}
 
         </article>
+        {% include "website/posts/_reviews.html" %}
 
         <!-- 返回按鈕 -->
         {% if is_seller_preview %}
 
-        <a class="seller-back"
-           href="{{ url_for('posts.seller_dashboard') }}">
+        <a class="seller-back" href="{{ url_for('posts.seller_dashboard') }}">
             ← 返回賣家管理中心
         </a>
 
         {% else %}
 
-        <a class="seller-back"
-           href="{{ url_for('posts.post_list') }}">
+        <a class="seller-back" href="{{ url_for('posts.post_list') }}">
             ← 返回商品列表
         </a>
 

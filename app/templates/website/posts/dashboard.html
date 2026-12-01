@@ -206,15 +206,9 @@
                             <!-- 商品圖片與名稱 -->
                             <td>
                                 <div class="dashboard-product">
-
-                                    {% if post.image_filename %}
-                                    <img src="{{ url_for('posts.post_image', post_id=post.id) }}"
-                                        alt="{{ post.title }}">
-                                    {% else %}
-                                    <div class="dashboard-no-image">
-                                        H/U
-                                    </div>
-                                    {% endif %}
+                                    {% set tech_small = true %}
+                                    {% include "website/posts/_tech_visual.html" %}
+                                    {% set tech_small = false %}
 
                                     <div class="dashboard-product-info">
                                         <strong>

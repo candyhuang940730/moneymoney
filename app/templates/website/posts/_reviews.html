@@ -1,0 +1,77 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reviews.css') }}">
+
+<section class="hydra-reviews" id="buyer-reviews" aria-labelledby="hydra-reviews-title">
+  <div class="hydra-reviews__heading">
+    <div>
+      <p class="hydra-reviews__eyebrow">HYDRA / BUYER FEEDBACK</p>
+      <h2 id="hydra-reviews-title">交易評價終端</h2>
+    </div>
+    <div class="hydra-reviews__score">
+      <strong>{{ "%.1f"|format(review_average) }}</strong>
+      <span>★ / 5 · {{ review_count }} 則評論</span>
+    </div>
+  </div>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    {% if category in ['review_success', 'review_error'] %}
+      <p class="hydra-reviews__notice" role="status">{{ message }}</p>
+    {% endif %}
+  {% endfor %}
+
+  {% if review_user and review_user.user_role == 'buyer' and not review_already_posted and not is_seller_preview %}
+    <form class="hydra-reviews__form" action="{{ url_for('posts.create_review', post_id=post.id) }}" method="post">
+      <input type="hidden" name="review_csrf" value="{{ review_csrf_token }}">
+      <label for="hydra-rating">商品評分</label>
+      <select id="hydra-rating" name="rating" required>
+        <option value="5">★★★★★　5 星</option>
+        <option value="4">★★★★☆　4 星</option>
+        <option value="3">★★★☆☆　3 星</option>
+        <option value="2">★★☆☆☆　2 星</option>
+        <option value="1">★☆☆☆☆　1 星</option>
+      </select>
+      <label for="hydra-comment">留下交易評價</label>
+      <textarea id="hydra-comment" name="content" rows="3" minlength="1" maxlength="500"
+                placeholder="分享對這件商品的看法……" required></textarea>
+      <button class="hydra-reviews__button" type="submit">送出評論 ↗</button>
+    </form>
+  {% elif not review_user %}
+    <p class="hydra-reviews__hint">請先<a href="{{ url_for('website.index') }}">登入買家帳號</a>，即可發表評價。</p>
+  {% elif review_already_posted and review_user.user_role == 'buyer' %}
+    <p class="hydra-reviews__hint">你已經評論過這件商品，感謝提供交易回饋。</p>
+  {% endif %}
+
+  <div class="hydra-reviews__list">
+    {% for review in review_items %}
+      <article class="hydra-reviews__item">
+        <div class="hydra-reviews__meta">
+          <strong>{{ review.buyer_name }}</strong>
+          <span class="hydra-reviews__stars" aria-label="{{ review.rating }} 星">
+            {{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}
+          </span>
+          <small>{{ review.created_at }}</small>
+        </div>
+        <p>{{ review.content }}</p>
+
+        {% if review.seller_reply %}
+          <div class="hydra-reviews__reply">
+            <strong>SELLER / 賣家回覆</strong>
+            <p>{{ review.seller_reply }}</p>
+          </div>
+        {% endif %}
+
+        {% if review_can_reply %}
+          <form class="hydra-reviews__reply-form" method="post"
+                action="{{ url_for('posts.reply_review', post_id=post.id, review_id=review.id) }}">
+            <input type="hidden" name="review_csrf" value="{{ review_csrf_token }}">
+            <label for="reply-{{ review.id }}">{{ '編輯賣家回覆' if review.seller_reply else '回覆買家' }}</label>
+            <textarea id="reply-{{ review.id }}" name="reply" rows="2" minlength="1"
+                      maxlength="500" required>{{ review.seller_reply or '' }}</textarea>
+            <button class="hydra-reviews__button" type="submit">儲存回覆 ↗</button>
+          </form>
+        {% endif %}
+      </article>
+    {% else %}
+      <p class="hydra-reviews__empty">目前尚無評論，成為第一位留下交易回饋的買家。</p>
+    {% endfor %}
+  </div>
+</section>

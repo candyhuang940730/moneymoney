@@ -1,30 +1,28 @@
+"""HYDRA Underground 賣家貼文與本機 IDOR 教學關卡。
+
+圖片上傳已停用：商品視覺由前端依「category」產生科技圖示。
+為了相容既有資料，資料表的 image_filename 欄位暫時保留，不再讀寫圖片檔案。
+注意：seller01 仍是原有的本機測試身分；正式上線需另行整合賣家驗證。
+"""
+
 import os
 import sqlite3
-from io import BytesIO
-from pathlib import Path
-from uuid import uuid4
 from contextlib import closing
+from pathlib import Path
 
 from flask import (
     Blueprint,
-    render_template,
-    request,
-    redirect,
-    url_for,
     abort,
     current_app,
-    send_from_directory,
+    redirect,
+    render_template,
+    request,
+    url_for,
 )
-from PIL import Image, ImageOps, UnidentifiedImageError
 
 posts_bp = Blueprint("posts", __name__, url_prefix="/site/posts")
 
-MAX_IMAGE_SIZE = 3 * 1024 * 1024
-MAX_IMAGE_PIXELS = 12_000_000
-Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
-
 CATEGORIES = ["電子產品", "服飾配件", "生活用品", "遊戲娛樂", "收藏商品", "其他"]
-
 STATUSES = {"active": "上架中", "inactive": "已下架", "draft": "草稿"}
 
 
@@ -38,10 +36,12 @@ def get_db():
     folder.mkdir(parents=True, exist_ok=True)
 
     db_path = folder / "seller_posts.sqlite3"
-
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
 
+    # 保留舊的 image_filename 欄位，避免破壞已建立的資料庫與文章。
+    # 新增、編輯貼文時不再存取圖片，也不會使用圖片路由。
     conn.execute("""
         CREATE TABLE IF NOT EXISTS seller_posts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,12 +58,9 @@ def get_db():
 
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(seller_posts)")}
 
-    # 舊資料庫自動新增欄位
+    # 舊資料表相容處理
     if "image_filename" not in columns:
-        conn.execute("""
-            ALTER TABLE seller_posts
-            ADD COLUMN image_filename TEXT
-        """)
+        conn.execute("ALTER TABLE seller_posts ADD COLUMN image_filename TEXT")
 
     if "price" not in columns:
         conn.execute("""
@@ -84,7 +81,6 @@ def get_db():
         """)
 
     conn.commit()
-
     return conn
 
 
@@ -100,7 +96,7 @@ def get_product_fields():
 
     try:
         price = int(price_text)
-    except ValueError:
+    except (ValueError, TypeError):
         abort(400, description="請輸入正確的整數價格")
 
     if price < 0 or price > 100000000:
@@ -116,76 +112,10 @@ def get_product_fields():
 
 
 # =================================
-# 商品圖片
+# 公開貼文列表：只顯示上架商品
 # =================================
 
 
-def upload_folder():
-    folder = Path(current_app.instance_path) / "seller_uploads"
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
-
-
-def save_image(file):
-    if file is None or not file.filename:
-        return None
-
-    data = file.stream.read(MAX_IMAGE_SIZE + 1)
-
-    if len(data) > MAX_IMAGE_SIZE:
-        abort(400, description="圖片不可超過 3 MB")
-
-    try:
-        with Image.open(BytesIO(data)) as img:
-            if img.format not in ("JPEG", "PNG", "WEBP"):
-                abort(400, description="只支援 JPG、PNG、WebP 圖片")
-
-            if img.width * img.height > MAX_IMAGE_PIXELS:
-                abort(400, description="圖片解析度過大")
-
-            img = ImageOps.exif_transpose(img)
-            img.thumbnail((1600, 1600))
-
-            # 統一輸出成 JPEG
-            # 避免直接儲存使用者原始檔案
-            if img.mode in ("RGBA", "LA"):
-                rgba = img.convert("RGBA")
-                background = Image.new("RGB", rgba.size, (255, 255, 255))
-                background.paste(rgba, mask=rgba.getchannel("A"))
-                img = background
-            else:
-                img = img.convert("RGB")
-
-            filename = f"{uuid4().hex}.jpg"
-            path = upload_folder() / filename
-
-            img.save(path, format="JPEG", quality=85)
-
-            return filename
-
-    except (
-        UnidentifiedImageError,
-        OSError,
-        Image.DecompressionBombError,
-        Image.DecompressionBombWarning,
-    ):
-        abort(400, description="圖片格式不正確")
-
-
-def remove_image(filename):
-    if not filename:
-        return
-
-    path = upload_folder() / Path(filename).name
-    path.unlink(missing_ok=True)
-
-
-# =================================
-# 貼文列表
-# =================================
-
-
-# 公開商品列表：只顯示上架商品
 @posts_bp.route("/")
 def post_list():
     with closing(get_db()) as conn:
@@ -196,11 +126,14 @@ def post_list():
             ORDER BY id DESC
         """).fetchall()
 
-    return render_template("website/posts/list.html", posts=[dict(row) for row in rows])
+    return render_template(
+        "website/posts/list.html",
+        posts=[dict(row) for row in rows],
+    )
 
 
 # =================================
-# 新增貼文
+# 新增貼文：不再上傳圖片
 # =================================
 
 
@@ -218,48 +151,34 @@ def create_post():
 
         price, category, status = get_product_fields()
 
-        image_filename = save_image(request.files.get("image"))
-
-        # 目前為測試賣家
-        # 之後再整合組員的登入系統
+        # 仍沿用原專題的本機測試賣家，登入權限之後另行串接。
         author = "seller01"
 
-        try:
-            with closing(get_db()) as conn:
-                conn.execute(
-                    """
-                    INSERT INTO seller_posts
-                    (
-                        title,
-                        content,
-                        author,
-                        image_filename,
-                        price,
-                        category,
-                        status
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                    (title, content, author, image_filename, price, category, status),
-                )
-                conn.commit()
-        except Exception:
-            remove_image(image_filename)
-            raise
+        with closing(get_db()) as conn:
+            conn.execute(
+                """
+                INSERT INTO seller_posts
+                    (title, content, author, price, category, status)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """,
+                (title, content, author, price, category, status),
+            )
+            conn.commit()
 
         return redirect(url_for("posts.post_list"))
 
     return render_template(
-        "website/posts/create.html", categories=CATEGORIES, statuses=STATUSES
+        "website/posts/create.html",
+        categories=CATEGORIES,
+        statuses=STATUSES,
     )
 
 
 # =================================
-# 文章詳情
+# 公開貼文詳情：只允許查看上架商品
 # =================================
 
 
-# 公開商品詳情：只允許查看上架商品
 @posts_bp.route("/<int:post_id>")
 def post_detail(post_id):
     with closing(get_db()) as conn:
@@ -276,37 +195,14 @@ def post_detail(post_id):
         abort(404)
 
     return render_template(
-        "website/posts/detail.html", post=dict(row), is_seller_preview=False
+        "website/posts/detail.html",
+        post=dict(row),
+        is_seller_preview=False,
     )
 
 
 # =================================
-# 顯示圖片
-# =================================
-
-
-@posts_bp.route("/<int:post_id>/image")
-def post_image(post_id):
-    with closing(get_db()) as conn:
-        row = conn.execute(
-            """
-            SELECT image_filename
-            FROM seller_posts
-            WHERE id = ?
-        """,
-            (post_id,),
-        ).fetchone()
-
-    if row is None or not row["image_filename"]:
-        abort(404)
-
-    return send_from_directory(
-        upload_folder(), row["image_filename"], mimetype="image/jpeg"
-    )
-
-
-# =================================
-# 編輯貼文
+# 編輯貼文：僅更新文字、價格、分類與狀態
 # =================================
 
 
@@ -339,42 +235,33 @@ def edit_post(post_id):
 
         price, category, status = get_product_fields()
 
-        new_image = save_image(request.files.get("image"))
-
-        image_filename = new_image or post["image_filename"]
-
-        try:
-            with closing(get_db()) as conn:
-                conn.execute(
-                    """
-                    UPDATE seller_posts
-                    SET title = ?,
-                        content = ?,
-                        image_filename = ?,
-                        price = ?,
-                        category = ?,
-                        status = ?
-                    WHERE id = ?
-                """,
-                    (title, content, image_filename, price, category, status, post_id),
-                )
-                conn.commit()
-        except Exception:
-            remove_image(new_image)
-            raise
-
-        if new_image:
-            remove_image(post["image_filename"])
+        with closing(get_db()) as conn:
+            conn.execute(
+                """
+                UPDATE seller_posts
+                SET title = ?,
+                    content = ?,
+                    price = ?,
+                    category = ?,
+                    status = ?
+                WHERE id = ?
+            """,
+                (title, content, price, category, status, post_id),
+            )
+            conn.commit()
 
         return redirect(url_for("posts.seller_preview", post_id=post_id))
 
     return render_template(
-        "website/posts/edit.html", post=post, categories=CATEGORIES, statuses=STATUSES
+        "website/posts/edit.html",
+        post=post,
+        categories=CATEGORIES,
+        statuses=STATUSES,
     )
 
 
 # =================================
-# 刪除貼文
+# 刪除貼文：不再操作圖片檔案
 # =================================
 
 
@@ -383,7 +270,7 @@ def delete_post(post_id):
     with closing(get_db()) as conn:
         row = conn.execute(
             """
-            SELECT image_filename
+            SELECT id
             FROM seller_posts
             WHERE id = ?
         """,
@@ -402,23 +289,11 @@ def delete_post(post_id):
         )
         conn.commit()
 
-    remove_image(row["image_filename"])
-
     return redirect(url_for("posts.post_list"))
 
 
 # =================================
-# 賣家管理中心 Dashboard
-# =================================
-
-
-# =================================
-# Seller Dashboard：搜尋、排序、狀態篩選
-# =================================
-
-
-# =================================
-# Seller Dashboard：搜尋、排序、分頁
+# Seller Dashboard：搜尋、篩選、排序、分頁
 # =================================
 
 
@@ -443,9 +318,7 @@ def seller_dashboard():
     if selected_sort not in sort_options:
         selected_sort = "newest"
 
-    # 每頁顯示 5 筆商品
     per_page = 5
-
     try:
         page = int(request.args.get("page", "1"))
     except ValueError:
@@ -454,8 +327,6 @@ def seller_dashboard():
     page = max(page, 1)
 
     with closing(get_db()) as conn:
-
-        # 統計全部狀態的商品
         count_rows = conn.execute(
             """
             SELECT status, COUNT(*) AS total
@@ -473,7 +344,6 @@ def seller_dashboard():
                 counts[row["status"]] = row["total"]
                 counts["all"] += row["total"]
 
-        # 搜尋與篩選條件
         conditions = ["author = ?"]
         parameters = [seller]
 
@@ -488,24 +358,19 @@ def seller_dashboard():
 
         where_clause = " AND ".join(conditions)
 
-        # 計算符合條件的商品總數
         total = conn.execute(
             f"""
             SELECT COUNT(*)
             FROM seller_posts
             WHERE {where_clause}
-            """,
+        """,
             parameters,
         ).fetchone()[0]
 
         total_pages = max(1, (total + per_page - 1) // per_page)
-
-        # 避免超出最後一頁
         page = min(page, total_pages)
-
         offset = (page - 1) * per_page
 
-        # 只讀取當前頁面的資料
         sql = f"""
             SELECT *
             FROM seller_posts
@@ -513,7 +378,6 @@ def seller_dashboard():
             ORDER BY {sort_options[selected_sort]}
             LIMIT ? OFFSET ?
         """
-
         rows = conn.execute(sql, [*parameters, per_page, offset]).fetchall()
 
     return render_template(
@@ -553,7 +417,9 @@ def seller_preview(post_id):
         abort(404)
 
     return render_template(
-        "website/posts/detail.html", post=dict(row), is_seller_preview=True
+        "website/posts/detail.html",
+        post=dict(row),
+        is_seller_preview=True,
     )
 
 
@@ -583,7 +449,6 @@ def toggle_post_status(post_id):
             abort(400, description="請先編輯草稿")
 
         new_status = "inactive" if row["status"] == "active" else "active"
-
         conn.execute(
             """
             UPDATE seller_posts
@@ -592,7 +457,6 @@ def toggle_post_status(post_id):
         """,
             (new_status, post_id, seller),
         )
-
         conn.commit()
 
     return redirect(url_for("posts.seller_dashboard"))
@@ -600,11 +464,12 @@ def toggle_post_status(post_id):
 
 # ==========================================
 # HYDRA CTF - IDOR 私人貼文挑戰
-# 僅供本機教學測試
+# 僅供本機教學測試；故意保留測試用 IDOR
 # ==========================================
 
+
 def setup_idor_posts(conn):
-    # 獨立的 CTF 資料表，不影響正常商品
+    # 獨立 CTF 資料表，不影響正常商品貼文。
     conn.execute("""
         CREATE TABLE IF NOT EXISTS seller_ctf_idor_posts (
             id INTEGER PRIMARY KEY,
@@ -616,103 +481,88 @@ def setup_idor_posts(conn):
     """)
 
     demo_posts = [
-        (
-            1,
-            "seller01",
-            "進貨紀錄",
-            "這是我的私人進貨紀錄。",
-            "draft"
-        ),
-        (
-            2,
-            "seller01",
-            "未公開的交易情報",
-            "這篇貼文還沒有公開。",
-            "draft"
-        ),
-        (
-            3,
-            "seller02",
-            "機密交易情報",
-            "這是其他賣家的機密資料。",
-            "draft"
-        )
+        (1, "seller01", "進貨紀錄", "這是我的私人進貨紀錄。", "draft"),
+        (2, "seller01", "未公開的交易情報", "這篇貼文還沒有公開。", "draft"),
+        (3, "seller02", "機密交易情報", "這是其他賣家的機密資料。", "draft"),
     ]
 
-    conn.executemany("""
+    conn.executemany(
+        """
         INSERT OR IGNORE INTO seller_ctf_idor_posts
-        (id, author, title, content, status)
+            (id, author, title, content, status)
         VALUES (?, ?, ?, ?, ?)
-    """, demo_posts)
+    """,
+        demo_posts,
+    )
 
     flag = os.environ.get("SELLER_IDOR_FLAG")
-
     if not flag:
         abort(503, description="尚未設定 IDOR Flag")
 
-    # 將 Flag 放在 seller02 的私人草稿
-    conn.execute("""
+    # 將 Flag 放在 seller02 的私人草稿。
+    conn.execute(
+        """
         UPDATE seller_ctf_idor_posts
         SET content = ?
         WHERE id = 3 AND author = 'seller02'
-    """, (
-        "這是 seller02 的私人機密情報。\n"
-        "其他賣家禁止查看。\n\n"
-        f"FLAG: {flag}",
-    ))
-
+    """,
+        ("這是 seller02 的私人機密情報。\n" "其他賣家禁止查看。\n\n" f"FLAG: {flag}",),
+    )
     conn.commit()
 
 
 @posts_bp.route("/ctf/idor")
 @posts_bp.route("/ctf/idor/<int:post_id>")
 def seller_idor_challenge(post_id=None):
-
-    # 僅允許明確啟用的本機測試環境
+    # 只允許明確啟用的本機測試環境。
     if (
         os.environ.get("ENABLE_IDOR_LAB") != "1"
         or request.remote_addr not in ("127.0.0.1", "::1")
-        or request.host not in (
-            "127.0.0.1:5000",
-            "localhost:5000"
-        )
+        or request.host not in ("127.0.0.1:5000", "localhost:5000")
     ):
         abort(404)
 
-    # 暫時模擬登入者 seller01
+    # 暫時模擬登入者 seller01。
     current_seller = "seller01"
 
     with closing(get_db()) as conn:
         setup_idor_posts(conn)
 
-        # 正常列表只顯示自己的貼文
-        own_posts = conn.execute("""
+        # 正常列表只顯示自己的貼文。
+        own_posts = conn.execute(
+            """
             SELECT *
             FROM seller_ctf_idor_posts
             WHERE author = ?
             ORDER BY id
-        """, (current_seller,)).fetchall()
+        """,
+            (current_seller,),
+        ).fetchall()
 
         post = None
-
         if post_id is not None:
-
-            # 故意留下的 IDOR 漏洞
-            # 只檢查 ID，沒有驗證 author
-            row = conn.execute("""
+            # CTF 刻意留下 IDOR：僅檢查貼文 ID，未驗證 author。
+            row = conn.execute(
+                """
                 SELECT *
                 FROM seller_ctf_idor_posts
                 WHERE id = ?
-            """, (post_id,)).fetchone()
+            """,
+                (post_id,),
+            ).fetchone()
 
             if row is None:
                 abort(404)
-
             post = dict(row)
 
     return render_template(
         "website/posts/ctf_idor.html",
         posts=[dict(row) for row in own_posts],
         post=post,
-        current_seller=current_seller
+        current_seller=current_seller,
     )
+
+
+# 匯入評論模組，讓評論路由註冊到既有 posts_bp。
+# 必須放在檔案最末端、所有 posts_bp 路由之後。
+from app.website.market import reviews  # noqa: E402,F401

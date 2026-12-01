@@ -826,3 +826,268 @@
     color: var(--faint);
     font-size: 13px;
 }
+
+/* Dashboard 商品科技風縮圖 */
+
+.dashboard-tech-image {
+    width: 70px;
+    height: 65px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background:
+        radial-gradient(circle,
+            rgba(184, 245, 139, 0.12),
+            transparent 70%),
+        #07110d;
+
+    border: 1px solid rgba(184, 245, 139, 0.25);
+    border-radius: 3px;
+}
+
+.dashboard-tech-icon {
+    font-size: 28px;
+    font-weight: bold;
+    color: #b8f58b;
+    text-shadow: 0 0 14px rgba(184, 245, 139, 0.5);
+}
+
+/* =========================================
+   HYDRA CYBER TERMINAL / TECH VISUAL
+========================================= */
+
+.hydra-visual {
+    --tech-color: #b8f58b;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 232px;
+    padding: 16px;
+    color: var(--tech-color);
+    background:
+        radial-gradient(ellipse at 50% 55%,
+            rgba(63, 130, 89, 0.14),
+            transparent 65%),
+        #07120d;
+    border: 1px solid rgba(184, 245, 139, .28);
+    border-radius: 3px;
+    transition:
+        transform .3s ease,
+        border-color .3s ease,
+        box-shadow .3s ease;
+}
+
+.hydra-visual[data-category="收藏商品"] {
+    --tech-color: #6ce8e5;
+}
+
+.hydra-visual[data-category="遊戲娛樂"] {
+    --tech-color: #d4a6ff;
+}
+
+.hydra-visual[data-category="服飾配件"] {
+    --tech-color: #ffcf8f;
+}
+
+.hydra-visual[data-category="生活用品"] {
+    --tech-color: #8fc7ff;
+}
+
+.hydra-visual[data-status="inactive"] {
+    filter: saturate(.65);
+}
+
+.hydra-visual::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(rgba(165, 255, 160, .035) 1px,
+            transparent 1px),
+        linear-gradient(90deg,
+            rgba(165, 255, 160, .035) 1px,
+            transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.hydra-visual::after {
+    content: "";
+    position: absolute;
+    top: -80%;
+    left: 0;
+    width: 100%;
+    height: 40%;
+    background: linear-gradient(
+        transparent,
+        rgba(184, 245, 139, .07),
+        transparent
+    );
+    animation: hydra-scan 6s linear infinite;
+    pointer-events: none;
+}
+
+.hydra-visual:hover {
+    transform: translateY(-3px);
+    border-color: var(--tech-color);
+    box-shadow:
+        0 0 25px rgba(93, 200, 126, .13),
+        inset 0 0 30px rgba(93, 200, 126, .05);
+}
+
+.hydra-visual__header,
+.hydra-visual__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font: 10px var(--mono, monospace);
+    letter-spacing: .07em;
+    color: #8aab99;
+}
+
+.hydra-visual__tag {
+    padding: 4px 8px;
+    border: 1px solid currentColor;
+    color: var(--tech-color);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.hydra-visual__display {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 1;
+    min-height: 154px;
+    background:
+        radial-gradient(circle,
+            rgba(103, 217, 132, .085),
+            transparent 70%),
+        rgba(2, 9, 7, .6);
+    border: 1px solid rgba(184, 245, 139, .15);
+    overflow: hidden;
+}
+
+.hydra-visual__display::before {
+    content: "";
+    position: absolute;
+    width: 105px;
+    height: 105px;
+    border: 1px solid currentColor;
+    opacity: .15;
+    transform: rotate(45deg);
+    animation: hydra-rotate 18s linear infinite;
+}
+
+.hydra-visual__display::after {
+    content: "";
+    position: absolute;
+    width: 145px;
+    height: 145px;
+    border: 1px dashed currentColor;
+    border-radius: 50%;
+    opacity: .15;
+}
+
+.hydra-visual__icon {
+    position: relative;
+    z-index: 1;
+    font-family: "Segoe UI Symbol", sans-serif;
+    font-size: 74px;
+    line-height: 1;
+    color: var(--tech-color);
+    text-shadow:
+        0 0 14px currentColor,
+        0 0 40px currentColor;
+    animation: hydra-pulse 3.5s ease-in-out infinite;
+}
+
+.hydra-visual__footer span:last-child {
+    color: var(--tech-color);
+}
+
+/* 商品詳細頁 */
+.hydra-visual--large {
+    min-height: 350px;
+}
+
+.hydra-visual--large .hydra-visual__display {
+    min-height: 270px;
+}
+
+.hydra-visual--large .hydra-visual__icon {
+    font-size: 110px;
+}
+
+/* Dashboard 小型縮圖 */
+.hydra-visual--small {
+    width: 76px;
+    height: 72px;
+    min-height: 72px;
+    flex: 0 0 76px;
+    padding: 5px;
+    gap: 0;
+}
+
+.hydra-visual--small .hydra-visual__header,
+.hydra-visual--small .hydra-visual__footer {
+    display: none;
+}
+
+.hydra-visual--small .hydra-visual__display {
+    min-height: 0;
+    height: 100%;
+}
+
+.hydra-visual--small .hydra-visual__icon {
+    font-size: 31px;
+}
+
+.hydra-visual--small .hydra-visual__display::before {
+    width: 42px;
+    height: 42px;
+}
+
+.hydra-visual--small .hydra-visual__display::after {
+    width: 52px;
+    height: 52px;
+}
+
+/* 新增／編輯表單的即時預覽 */
+.hydra-visual--form {
+    max-width: 420px;
+    width: 100%;
+    min-height: 205px;
+    margin: 8px 0 18px;
+}
+
+@keyframes hydra-scan {
+    to { top: 150%; }
+}
+
+@keyframes hydra-rotate {
+    from { transform: rotate(45deg); }
+    to { transform: rotate(405deg); }
+}
+
+@keyframes hydra-pulse {
+    0%, 100% { opacity: .75; transform: scale(.96); }
+    50% { opacity: 1; transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hydra-visual,
+    .hydra-visual::after,
+    .hydra-visual__icon,
+    .hydra-visual__display::before {
+        animation: none;
+        transition: none;
+    }
+}
