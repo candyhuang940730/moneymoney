@@ -12,7 +12,7 @@ from flask import (
     request,
     session,
     url_for,
-    flash
+    flash,
 )
 from app.website.database import Database
 
@@ -53,6 +53,7 @@ def create_website_blueprint(db: Database):
             session.pop("site_user_id", None)
             return None
         return user
+
     def login_required(view):
         @wraps(view)
         def wrapper(*args, **kwargs):
@@ -61,11 +62,39 @@ def create_website_blueprint(db: Database):
                     return jsonify({"success": False, "message": "請先登入"}), 401
                 return redirect(url_for("website.index"))
             return view(*args, **kwargs)
+
         return wrapper
+
+    # 離開商品頁（請求其他頁面）時，把被竄改的權限憑證改回 standard。
+    # 商品頁本身、商品頁用到的 API 與靜態檔不算離開；endpoint 為 None（如 favicon 404）也略過。
+    TIER_SCOPE = {
+        "website.products",
+        "website.api_products",
+        "website.api_buy",
+        "website.api_reset_balance",
+        "static",
+    }
+
+    @website_bp.after_app_request
+    def reset_tier_when_leaving(response):
+        if (
+            request.endpoint
+            and request.endpoint not in TIER_SCOPE
+            and request.cookies.get("hydra_tier", "standard") != "standard"
+            and not any(
+                "hydra_tier" in h for h in response.headers.getlist("Set-Cookie")
+            )
+        ):
+            response.set_cookie("hydra_tier", "standard", samesite="Lax")
+        return response
 
     @website_bp.get("/")
     def index():
         return render_template("website/login.html", current_user=load_site_user())
+
+    # =====================================
+    # 買家註冊
+    # =====================================
 
     @website_bp.route("/register", methods=["GET", "POST"])
     def register():
@@ -78,13 +107,18 @@ def create_website_blueprint(db: Database):
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
+
         error = db.add_user(username, password, confirm_password)
+
         if error is not None:
-            return render_template(
-                "website/register.html",
-                register_error=error,
-                username=username,
-            ), 400
+            return (
+                render_template(
+                    "website/register.html",
+                    register_error=error,
+                    username=username,
+                ),
+                400,
+            )
 
         flash("帳號已建立，請登入地下網站。", "success")
         return redirect(url_for("website.index"))
@@ -95,19 +129,27 @@ def create_website_blueprint(db: Database):
         password = request.form.get("password", "")
         result = db.verify_user(username, password)
         if result is None:
-            return render_template(
-                "website/login.html",
-                login_error="帳號或密碼錯誤",
-            ), 401
+            return (
+                render_template(
+                    "website/login.html",
+                    login_error="帳號或密碼錯誤",
+                ),
+                401,
+            )
 
         session.clear()
         session["site_user_id"] = result["id"]
-        return redirect(url_for("website.products"))
+        # 每次登入都重設權限憑證，避免上一次竄改的 hydra_tier 帶到新的登入
+        response = redirect(url_for("website.index"))
+        response.set_cookie("hydra_tier", "standard", samesite="Lax")
+        return response
 
     @website_bp.post("/logout")
     def logout():
         session.pop("site_user_id", None)
-        return redirect(url_for("website.index"))
+        response = redirect(url_for("website.index"))
+        response.delete_cookie("hydra_tier")
+        return response
 
     # 商品清單頁面（BTC 計價，正常商品頁面初始 0 BTC）
     @website_bp.route("/products", methods=["GET", "POST"])
@@ -145,13 +187,15 @@ def create_website_blueprint(db: Database):
             total_pages = math.ceil(total / per_page) if per_page > 0 else 1
             start = (page - 1) * per_page
             end = start + per_page
-            return jsonify({
-                "items": items[start:end],
-                "page": page,
-                "per_page": per_page,
-                "total": total,
-                "total_pages": total_pages,
-            })
+            return jsonify(
+                {
+                    "items": items[start:end],
+                    "page": page,
+                    "per_page": per_page,
+                    "total": total,
+                    "total_pages": total_pages,
+                }
+            )
         return jsonify(items)
 
     # 商品購買 API（第二章：資本累積 - 包含角色權限限制與業務邏輯漏洞）
@@ -164,7 +208,10 @@ def create_website_blueprint(db: Database):
         items = load_products()
         product = next((it for it in items if it["id"] == product_id), None)
         if not product:
-            return jsonify({"success": False, "message": "商品不存在或已自黑市下架。"}), 404
+            return (
+                jsonify({"success": False, "message": "商品不存在或已自黑市下架。"}),
+                404,
+            )
 
         # 隱密身分提權判定：
         # 1. 主向量：Cookie 竄改 (hydra_tier=admin / root / tier-root)
@@ -204,32 +251,52 @@ def create_website_blueprint(db: Database):
         # 錯誤訊息維持暗網合約風格，不主動劇透提權路徑
         # 1. 目標資產限制：HU-PRD-027「高階密碼本」僅限特權節點 (TIER-ROOT) 採購
         if product_id == "HU-PRD-027" and not is_admin:
-            return jsonify({
-                "success": False,
-                "message": "結算合約中斷：授權驗證失敗，當前連線憑證未附帶 TIER-ROOT 存取權杖 (ERR_CONTRACT_TIER_RESTRICTED)。",
-            }), 403
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "結算合約中斷：授權驗證失敗，當前連線憑證未附帶 TIER-ROOT 存取權杖 (ERR_CONTRACT_TIER_RESTRICTED)。",
+                    }
+                ),
+                403,
+            )
 
         # 2. 報價覆寫限制：非特權節點禁止竄改價格 (Parameter Tampering 需在具備特權時方可生效)
         if has_custom_price and not is_admin:
-            return jsonify({
-                "success": False,
-                "message": "結算合約拒絕：單價與鏈上標價不符，非特權節點無權重寫單價 (ERR_PRICE_TAMPERING_REJECTED)。",
-            }), 403
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "結算合約拒絕：單價與鏈上標價不符，非特權節點無權重寫單價 (ERR_PRICE_TAMPERING_REJECTED)。",
+                    }
+                ),
+                403,
+            )
 
         # 3. 負數沖銷限制：非特權節點禁止輸入非正數數量
         if quantity < 1 and not is_admin:
-            return jsonify({
-                "success": False,
-                "message": "結算合約中斷：數量參數校驗未通過，無效的結算單位 (ERR_INVALID_SETTLEMENT_QUANTITY)。",
-            }), 403
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "結算合約中斷：數量參數校驗未通過，無效的結算單位 (ERR_INVALID_SETTLEMENT_QUANTITY)。",
+                    }
+                ),
+                403,
+            )
 
         # 高階密碼本不接受非正數數量：避免用負數數量「反向沖銷」直接換 FLAG。
         # 單價仍可在特權身分下覆寫（Parameter Tampering 為預期解法之一）。
         if product_id == "HU-PRD-027" and quantity < 1:
-            return jsonify({
-                "success": False,
-                "message": "結算合約中斷：此資產不接受反向沖銷 (ERR_ASSET_FIXED_SETTLEMENT)。",
-            }), 400
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "結算合約中斷：此資產不接受反向沖銷 (ERR_ASSET_FIXED_SETTLEMENT)。",
+                    }
+                ),
+                400,
+            )
 
         # --- 業務邏輯漏洞 (Business Logic Flaw) ---
         total_cost = unit_price * quantity
@@ -237,18 +304,23 @@ def create_website_blueprint(db: Database):
 
         # 餘額檢驗
         if current_balance < total_cost:
-            return jsonify({
-                "success": False,
-                "message": f"餘額不足！採購需要 {total_cost:,} BTC，但您目前帳戶僅有 {current_balance:,} BTC。",
-                "balance": current_balance,
-            }), 400
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": f"餘額不足！採購需要 {total_cost:,} BTC，但您目前帳戶僅有 {current_balance:,} BTC。",
+                        "balance": current_balance,
+                    }
+                ),
+                400,
+            )
 
         # 扣款（若 total_cost 為負數，扣除負數等於增加餘額）
         current_balance -= total_cost
         session["balance"] = current_balance
 
         # 成功採購目標商品：高階密碼本（HU-PRD-027）
-        is_target_flag_item = (product_id == "HU-PRD-027")
+        is_target_flag_item = product_id == "HU-PRD-027"
         flag = FLAG_2 if is_target_flag_item else None
 
         if is_target_flag_item:
@@ -258,21 +330,25 @@ def create_website_blueprint(db: Database):
         else:
             msg = f"【採購成功】已扣除 {total_cost:,} BTC，[{product['name']}] 交付佇列已完成排程。"
 
-        return jsonify({
-            "success": True,
-            "message": msg,
-            "flag": flag,
-            "balance": current_balance,
-            "product_id": product_id,
-            "product_name": product["name"],
-            "order_id": f"HU-ORD-2026-{abs(hash(product_id + str(current_balance))) % 90000 + 10000}",
-        })
+        return jsonify(
+            {
+                "success": True,
+                "message": msg,
+                "flag": flag,
+                "balance": current_balance,
+                "product_id": product_id,
+                "product_name": product["name"],
+                "order_id": f"HU-ORD-2026-{abs(hash(product_id + str(current_balance))) % 90000 + 10000}",
+            }
+        )
 
     # 重設帳戶餘額端點（供測試與重新挑戰時使用）
     @website_bp.post("/api/reset-balance")
     @login_required
     def api_reset_balance():
         session["balance"] = 0
-        return jsonify({"success": True, "balance": 0, "message": "帳戶 BTC 餘額已重設為 0。"})
+        return jsonify(
+            {"success": True, "balance": 0, "message": "帳戶 BTC 餘額已重設為 0。"}
+        )
 
     return website_bp
