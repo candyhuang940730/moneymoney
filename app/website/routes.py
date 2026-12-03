@@ -5,6 +5,7 @@ from pathlib import Path
 from functools import wraps
 from flask import (
     Blueprint,
+    flash,
     jsonify,
     make_response,
     redirect,
@@ -59,7 +60,7 @@ def create_website_blueprint(db: Database):
             if load_site_user() is None:
                 if request.path.startswith("/site/api/"):
                     return jsonify({"success": False, "message": "請先登入"}), 401
-                return redirect(url_for("website.index"))
+                return redirect(url_for("website.login"))
             return view(*args, **kwargs)
         return wrapper
 
@@ -88,8 +89,33 @@ def create_website_blueprint(db: Database):
     def index():
         return render_template("website/login.html", current_user=load_site_user())
 
-    @website_bp.post("/login")
+    @website_bp.route("/register", methods=["GET", "POST"])
+    def register():
+        if load_site_user() is not None:
+            return redirect(url_for("website.products"))
+
+        if request.method == "GET":
+            return render_template("website/register.html")
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+        error = db.add_user(username, password, confirm_password)
+        if error is not None:
+            return render_template(
+                "website/register.html",
+                register_error=error,
+                username=username,
+            ), 400
+
+        flash("帳號已建立，請登入地下網站。", "success")
+        return redirect(url_for("website.login"))
+
+    @website_bp.route("/login", methods=["GET", "POST"])
     def login():
+        if request.method == "GET":
+            return render_template("website/login.html", current_user=load_site_user())
+
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         result = db.verify_user(username, password)
@@ -102,14 +128,14 @@ def create_website_blueprint(db: Database):
         session.clear()
         session["site_user_id"] = result["id"]
         # 每次登入都重設權限憑證，避免上一次竄改的 hydra_tier 帶到新的登入
-        response = redirect(url_for("website.index"))
+        response = redirect(url_for("website.products"))
         response.set_cookie("hydra_tier", "standard", samesite="Lax")
         return response
 
     @website_bp.post("/logout")
     def logout():
         session.pop("site_user_id", None)
-        response = redirect(url_for("website.index"))
+        response = redirect(url_for("website.login"))
         response.delete_cookie("hydra_tier")
         return response
 
