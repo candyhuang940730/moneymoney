@@ -123,10 +123,16 @@ def create_website_blueprint(db: Database):
         flash("帳號已建立，請登入地下網站。", "success")
         return redirect(url_for("website.index"))
 
-    @website_bp.post("/login")
+    @website_bp.route("/login", methods=["GET", "POST"])
     def login():
+        # 組員新增的 GET 登入頁功能
+        if request.method == "GET":
+            return render_template("website/login.html", current_user=load_site_user())
+
+        # 保留原本的帳號密碼登入功能
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
+
         result = db.verify_user(username, password)
         if result is None:
             return (
