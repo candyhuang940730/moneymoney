@@ -1,0 +1,40 @@
+
+{% set icons = {
+    "電子產品": "ϟ",
+    "服飾配件": "◈",
+    "生活用品": "⬡",
+    "遊戲娛樂": "✦",
+    "收藏商品": "◆",
+    "其他": "⌁"
+} %}
+
+<div class="hydra-visual
+    {% if tech_small|default(false) %}hydra-visual--small{% endif %}
+    {% if tech_large|default(false) %}hydra-visual--large{% endif %}"
+    data-category="{{ post.category }}"
+    data-status="{{ post.status }}">
+
+    <div class="hydra-visual__header">
+        <span>HU-POST-{{ "%04d"|format(post.id) }}</span>
+        <span class="hydra-visual__tag">{{ post.category }}</span>
+    </div>
+
+    <div class="hydra-visual__display">
+        <span class="hydra-visual__icon">
+            {{ icons.get(post.category, "⌁") }}
+        </span>
+    </div>
+
+    <div class="hydra-visual__footer">
+        <span>HYDRA / ENCRYPTED ASSET</span>
+        <span>
+            {% if post.status == "active" %}
+                ● ACTIVE
+            {% elif post.status == "inactive" %}
+                ● OFFLINE
+            {% else %}
+                ● DRAFT
+            {% endif %}
+        </span>
+    </div>
+</div>
