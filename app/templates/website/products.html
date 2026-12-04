@@ -423,9 +423,109 @@
   </div>
   <div id="toast-message" class="toast-msg">交易通知</div>
 </div>
+<!-- Admin 專屬優惠券彈窗 -->
+{% if admin_coupon_flag %}
+
+<dialog id="admin-coupon-dialog" class="story-dialog" aria-labelledby="admin-coupon-title">
+
+  <div class="dialog-topline">
+    <span>
+      <span class="status-dot"></span>
+      HYDRA / ADMIN REWARD
+    </span>
+
+    <button type="button" class="dialog-close" data-admin-coupon-close aria-label="關閉優惠券">
+      ×
+    </button>
+  </div>
+
+  <div class="dialog-content">
+
+    <p class="eyebrow">
+      ADMIN ACCESS VERIFIED
+    </p>
+
+    <h2 id="admin-coupon-title">
+      管理員專屬<br>
+      <span>機密優惠券。</span>
+    </h2>
+
+    <p class="story-lead">
+      身分驗證成功。
+      你已取得 HYDRA 內部管理員專屬獎勵。
+    </p>
+
+    <div class="investigation-box">
+
+      <h3>恭喜完成管理員挑戰</h3>
+
+      <p>以下為本關專屬 FLAG：</p>
+
+      <div class="flag-code-container">
+
+        <code id="admin-coupon-flag">
+                    {{ admin_coupon_flag }}
+                </code>
+
+      </div>
+
+    </div>
+
+    <button type="button" class="dialog-action" data-admin-coupon-close>
+
+      領取獎勵
+      <span aria-hidden="true">↗</span>
+
+    </button>
+
+  </div>
+
+  <span class="dialog-coordinate">
+    H/U · ADMIN
+  </span>
+
+</dialog>
+
+{% endif %}
+
 {% endblock %}
 
 {% block scripts %}
+
+{% if admin_coupon_flag %}
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+
+    const dialog = document.getElementById(
+      "admin-coupon-dialog"
+    );
+
+    if (!dialog) return;
+
+    // Admin 登入後自動顯示優惠券
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal();
+    }
+
+    // 點擊按鈕關閉優惠券
+    const closeButtons = dialog.querySelectorAll(
+      "[data-admin-coupon-close]"
+    );
+
+    closeButtons.forEach(function (button) {
+
+      button.addEventListener("click", function () {
+        dialog.close();
+      });
+
+    });
+
+  });
+</script>
+
+{% endif %}
+
 <!-- 伺服器傳遞之狀態設定與 JSON 商品資料（封裝於 application/json 標籤，徹底避免編輯器誤將 Jinja 模板識別為 JS 語法錯誤） -->
 <script id="site-config-data" type="application/json">
 {

@@ -145,9 +145,14 @@ def create_website_blueprint(db: Database):
 
         session.clear()
         session["site_user_id"] = result["id"]
-        # 每次登入都重設權限憑證，避免上一次竄改的 hydra_tier 帶到新的登入
+
+        # 只有真正的管理員登入後才會觸發優惠券
+        session["admin_coupon_pending"] = bool(result["is_admin"])
+
+        # 登入成功後進入商品市場
         response = redirect(url_for("website.products"))
         response.set_cookie("hydra_tier", "standard", samesite="Lax")
+
         return response
 
     @website_bp.post("/logout")
@@ -165,19 +170,32 @@ def create_website_blueprint(db: Database):
         current_site_user = load_site_user()
         balance = session.get("balance", 0)
 
+        # 登入後只觸發一次的優惠券
+        popup_pending = session.pop("admin_coupon_pending", False)
+
+        admin_coupon_flag = None
+
+        # 確認登入者真的具有管理員身分
+        if popup_pending and current_site_user and bool(current_site_user["is_admin"]):
+            admin_coupon_flag = os.environ.get("ADMIN_COUPON_FLAG")
+
         response = make_response(
             render_template(
                 "website/products.html",
                 products=items,
                 balance=balance,
                 current_user=current_site_user,
+                admin_coupon_flag=admin_coupon_flag,
             )
         )
 
-        # 靜默設定 Cookie 權限憑證：預設為受限節點 standard
-        # 滲透測試者/玩家需透過 DevTools 或封包攔截發現並竄改此 Cookie (如 hydra_tier=admin 或 root)
+        # 保留原本的 Cookie 功能
         if "hydra_tier" not in request.cookies:
             response.set_cookie("hydra_tier", "standard", samesite="Lax")
+
+        # 含 FLAG 的頁面不要被瀏覽器快取
+        if admin_coupon_flag:
+            response.headers["Cache-Control"] = "no-store"
 
         return response
 
