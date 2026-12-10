@@ -977,3 +977,23 @@ a { color: inherit; }
   }
 }
 
+/* ================================
+   HYDRA 登入頁按鈕字體統一
+================================ */
+
+.login-panel .submit-button {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* 只有箭頭使用較大的字體 */
+.login-panel .submit-button span[aria-hidden="true"] {
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1;
+}

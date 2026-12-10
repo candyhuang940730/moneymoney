@@ -1,0 +1,24 @@
+/* HYDRA Underground / Buyer Feedback Terminal */
+.hydra-reviews{margin:30px 0 48px;padding:28px;border:1px solid #304a3a;background:linear-gradient(135deg,#0b1c14,#070e0b);color:#dce7db}
+.hydra-reviews__heading{display:flex;justify-content:space-between;align-items:center;gap:18px;padding-bottom:20px;border-bottom:1px solid #254034}
+.hydra-reviews__eyebrow{font:11px monospace;letter-spacing:.15em;color:#89b79b}
+.hydra-reviews h2{font-size:clamp(22px,3vw,32px);margin:10px 0 0}
+.hydra-reviews__score{text-align:right;white-space:nowrap}.hydra-reviews__score strong{display:block;font-size:32px;color:#b8f58b;text-shadow:0 0 15px #527e4a}.hydra-reviews__score span{font:11px monospace;color:#9ab0a0}
+.hydra-reviews__form,.hydra-reviews__reply-form{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:22px;padding:20px;border:1px solid #263f33;background:#08130e}
+.hydra-reviews label{font:12px monospace;color:#b8f58b}
+.hydra-reviews select,.hydra-reviews textarea{box-sizing:border-box;width:100%;background:#07100b;border:1px solid #345141;color:#f1f7f0;padding:12px 13px;font:14px sans-serif;border-radius:2px}
+.hydra-reviews select:focus,.hydra-reviews textarea:focus{outline:1px solid #b8f58b;box-shadow:0 0 14px #75cc7826}
+.hydra-reviews__button{padding:10px 18px;background:#b8f58b;border:1px solid #b8f58b;color:#07100b;font:bold 12px monospace;cursor:pointer;transition:box-shadow .2s,transform .2s}
+.hydra-reviews__button:hover{box-shadow:0 0 17px #b8f58b66;transform:translateY(-1px)}
+.hydra-reviews__notice{border:1px solid #547d5c;padding:12px;color:#b8f58b}
+.hydra-reviews__hint{padding:16px 0;color:#b1c6b6}.hydra-reviews__hint a{color:#b8f58b}
+.hydra-reviews__list{margin-top:24px;display:flex;flex-direction:column;gap:14px}
+.hydra-reviews__item{padding:19px;border:1px solid #274234;background:#0b1911;overflow-wrap:anywhere}
+.hydra-reviews__meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hydra-reviews__meta strong{font:700 13px monospace;color:#e5f1e6}.hydra-reviews__meta small{color:#839b8a;font:11px monospace}
+.hydra-reviews__stars{color:#b8f58b;letter-spacing:2px}.hydra-reviews__item>p{white-space:pre-wrap;line-height:1.7}
+.hydra-reviews__reply{margin-top:14px;padding:13px 16px;border-left:3px solid #b8f58b;background:#10261a}
+.hydra-reviews__reply strong{font:11px monospace;color:#b8f58b}.hydra-reviews__reply p{margin:9px 0 0;white-space:pre-wrap}
+.hydra-reviews__reply-form{margin-top:13px;padding:12px}
+.hydra-reviews__empty{padding:20px;text-align:center;color:#819c87;border:1px dashed #355143}
+@media(max-width:600px){.hydra-reviews{padding:16px}.hydra-reviews__heading{align-items:flex-start;flex-direction:column}.hydra-reviews__score{text-align:left}}

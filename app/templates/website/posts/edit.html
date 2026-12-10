@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}編輯貼文｜Hydra Underground{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/posts.css') }}">
+
+<div class="page-shell">
+    <header class="site-header">
+        <a class="brand" href="{{ url_for('website.index') }}">
+            <span class="brand-mark">H<span>/</span>U</span>
+            <span class="brand-name">
+                HYDRA <strong>UNDERGROUND</strong>
+            </span>
+        </a>
+
+        <div class="header-actions">
+            <a class="header-link" href="{{ url_for('posts.post_list') }}">
+                返回貼文列表
+            </a>
+        </div>
+    </header>
+
+    <main class="seller-main">
+        <div class="seller-status">
+            <span class="status-dot"></span>
+            SELLER TERMINAL / EDIT POST
+        </div>
+
+        <section class="seller-hero">
+            <p class="eyebrow">SELLER NETWORK / EDIT</p>
+            <h1>修改市場<br><span>交易情報。</span></h1>
+            <p class="seller-description">
+                更新商品內容、價格、分類及上架狀態。
+            </p>
+        </section>
+
+        <section class="seller-form-panel">
+            <p class="eyebrow">
+                POST-{{ "%03d"|format(post.id) }}
+            </p>
+            <h2>編輯賣家貼文</h2>
+
+            <form method="POST" class="seller-form">
+
+                <label for="title">商品名稱 / 貼文標題</label>
+                <input type="text" id="title" name="title" maxlength="100" value="{{ post.title }}" required>
+
+                <label for="price">商品價格（NT$）</label>
+                <input type="number" id="price" name="price" min="0" max="100000000" step="1" value="{{ post.price }}"
+                    required>
+
+                <label for="category">商品分類</label>
+                <select id="category" name="category" required>
+                    {% for category in categories %}
+                    <option value="{{ category }}" {% if post.category==category %} selected {% endif %}>
+                        {{ category }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <label for="status">商品狀態</label>
+                <select id="status" name="status" required>
+                    {% for value, label in statuses.items() %}
+                    <option value="{{ value }}" {% if post.status==value %} selected {% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <label for="content">商品介紹</label>
+                <textarea id="content" name="content" rows="8" required>{{ post.content }}</textarea>
+
+
+                <!-- 商品分類與科技圖示對應 -->
+                {% set icons = {
+                "電子產品": "ϟ",
+                "服飾配件": "◈",
+                "生活用品": "⬡",
+                "遊戲娛樂": "✦",
+                "收藏商品": "◆",
+                "其他": "⌁"
+                } %}
+
+                <label>商品科技圖示</label>
+
+                <p class="seller-image-hint">
+                    修改商品分類，科技圖示也會自動更換。
+                </p>
+
+                <div class="hydra-visual hydra-visual--form" data-tech-preview data-category="{{ post.category }}">
+
+                    <div class="hydra-visual__header">
+                        <span>HYDRA / ASSET PREVIEW</span>
+
+                        <span class="hydra-visual__tag" data-tech-label>
+                            {{ post.category }}
+                        </span>
+                    </div>
+
+                    <div class="hydra-visual__display">
+                        <span class="hydra-visual__icon" data-tech-icon>
+                            {{ icons.get(post.category, "⌁") }}
+                        </span>
+                    </div>
+
+                    <div class="hydra-visual__footer">
+                        <span>AUTO GENERATED</span>
+                        <span>● PREVIEW</span>
+                    </div>
+
+                </div>
+
+
+                <div class="seller-post-actions">
+                    <button class="seller-button" type="submit">
+                        儲存修改 ↗
+                    </button>
+
+                    <a class="seller-back" href="{{ url_for('posts.post_detail', post_id=post.id) }}">
+                        取消
+                    </a>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <span>HYDRA UNDERGROUND / EDIT POST</span>
+        <span>本機授權資安教學靶場</span>
+    </footer>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/seller_icon_preview.js') }}"></script>
+{% endblock %}
