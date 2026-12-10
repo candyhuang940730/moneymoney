@@ -1,0 +1,121 @@
+<section class="hydra-comments" id="buyer-comments" aria-labelledby="hydra-comments-title">
+  <div class="hydra-reviews__heading">
+    <div>
+      <p class="hydra-reviews__eyebrow">HYDRA / DARK COMMS · CH-03</p>
+      <h2 id="hydra-comments-title">買家留言討論區</h2>
+    </div>
+    <div class="hydra-comments__count">
+      <strong>{{ comment_count }}</strong>
+      <span>則買家留言</span>
+    </div>
+  </div>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    {% if category == 'comment_flag' %}
+      <div class="hydra-comments__flag-box" role="status">
+        <strong>CHAPTER 03 COMPLETE / ADMIN SESSION COMPROMISED</strong>
+        <p>管理員開啟舉報留言後觸發異常腳本，取得第三章通關憑證：</p>
+        <code>{{ message }}</code>
+      </div>
+    {% elif category in ['comment_success', 'comment_error'] %}
+      <p class="hydra-reviews__notice" role="status">{{ message }}</p>
+    {% endif %}
+  {% endfor %}
+
+  {% if comment_user and comment_user.user_role == 'buyer' and not is_seller_preview %}
+    <form class="hydra-reviews__form" action="{{ url_for('posts.create_comment', post_id=post.id) }}" method="post">
+      <input type="hidden" name="review_csrf" value="{{ comment_csrf_token }}">
+      <label for="hydra-buyer-comment-input">發表買家留言（以 {{ comment_user.UserName }} 身分）</label>
+      <textarea id="hydra-buyer-comment-input" name="content" rows="3" minlength="1" maxlength="1000"
+                placeholder="留下交易詢問、買家情報或暗地通訊訊息……" required></textarea>
+      <div class="hydra-comments__form-footer">
+        <span class="hydra-comments__hint-inline">若發現可疑或違規留言，可點擊「舉報給管理員」交由管理終端審核。</span>
+        <button class="hydra-reviews__button" type="submit">送出留言 ↗</button>
+      </div>
+    </form>
+  {% elif not comment_user %}
+    <p class="hydra-reviews__hint">請先<a href="{{ url_for('website.index') }}">登入買家帳號</a>，即可在留言討論區發言、編輯或舉報留言。</p>
+  {% elif not is_seller_preview %}
+    <p class="hydra-reviews__hint">目前登入角色為「{{ '管理員' if comment_user.is_admin else '賣家' }}」，僅買家帳號可在公開留言討論區發表買家留言。</p>
+  {% endif %}
+
+  <div class="hydra-reviews__list">
+    {% for comment in comment_items %}
+      <article class="hydra-reviews__item hydra-comments__item" id="comment-{{ comment.id }}">
+        <div class="hydra-reviews__meta">
+          <strong>{{ comment.author_name }}</strong>
+          <small>{{ comment.created_at }}</small>
+          {% if comment.updated_at %}
+            <small class="hydra-comments__edited">（已編輯於 {{ comment.updated_at }}）</small>
+          {% endif %}
+          {% if comment.is_reported %}
+            <span class="hydra-comments__badge">已舉報審核</span>
+          {% endif %}
+        </div>
+
+        {# 第三章「暗地通訊」本機靶場：留言內容刻意未經 HTML 跳脫，供 Stored XSS 教學演練 #}
+        <div class="hydra-comments__body">{{ comment.content | safe }}</div>
+
+        {% if comment.admin_response %}
+          <div class="hydra-comments__admin-note">
+            <strong>ADMIN MODERATION / 管理員審核回報</strong>
+            <p>{{ comment.admin_response }}</p>
+          </div>
+        {% endif %}
+
+        {% if comment_user and not is_seller_preview %}
+          <div class="hydra-comments__actions">
+            {% if comment_user.id == comment.author_id and comment_user.user_role == 'buyer' %}
+              <details class="hydra-comments__edit">
+                <summary class="hydra-comments__action-btn">編輯留言</summary>
+                <form class="hydra-comments__edit-form" method="post"
+                      action="{{ url_for('posts.edit_comment', post_id=post.id, comment_id=comment.id) }}">
+                  <input type="hidden" name="review_csrf" value="{{ comment_csrf_token }}">
+                  <label for="edit-comment-{{ comment.id }}">修改留言內容</label>
+                  <textarea id="edit-comment-{{ comment.id }}" name="content" rows="3"
+                            minlength="1" maxlength="1000" required>{{ comment.content }}</textarea>
+                  <button class="hydra-reviews__button" type="submit">儲存修改 ↗</button>
+                </form>
+              </details>
+            {% endif %}
+
+            {% if (comment_user.id == comment.author_id) or comment_user.is_admin %}
+              <form method="post"
+                    action="{{ url_for('posts.delete_comment', post_id=post.id, comment_id=comment.id) }}"
+                    onsubmit="return confirm('確定要刪除這則留言嗎？');">
+                <input type="hidden" name="review_csrf" value="{{ comment_csrf_token }}">
+                <button class="hydra-comments__action-btn hydra-comments__action-btn--danger" type="submit">
+                  刪除留言
+                </button>
+              </form>
+            {% endif %}
+
+            {% if comment_user.user_role == 'buyer' or comment_user.is_admin %}
+              <form method="post"
+                    action="{{ url_for('posts.report_comment', post_id=post.id, comment_id=comment.id) }}">
+                <input type="hidden" name="review_csrf" value="{{ comment_csrf_token }}">
+                <button class="hydra-comments__action-btn hydra-comments__action-btn--warn" type="submit">
+                  舉報給管理員
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        {% elif comment_user and comment_user.is_admin and is_seller_preview %}
+          <div class="hydra-comments__actions">
+            <form method="post"
+                  action="{{ url_for('posts.delete_comment', post_id=post.id, comment_id=comment.id) }}"
+                  onsubmit="return confirm('確定要刪除這則留言嗎？');">
+              <input type="hidden" name="review_csrf" value="{{ comment_csrf_token }}">
+              <input type="hidden" name="from_preview" value="1">
+              <button class="hydra-comments__action-btn hydra-comments__action-btn--danger" type="submit">
+                管理員刪除留言
+              </button>
+            </form>
+          </div>
+        {% endif %}
+      </article>
+    {% else %}
+      <p class="hydra-reviews__empty">目前尚無買家留言，成為第一位在暗地通訊區留言的買家。</p>
+    {% endfor %}
+  </div>
+</section>

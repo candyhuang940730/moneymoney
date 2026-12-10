@@ -21,4 +21,36 @@
 .hydra-reviews__reply strong{font:11px monospace;color:#b8f58b}.hydra-reviews__reply p{margin:9px 0 0;white-space:pre-wrap}
 .hydra-reviews__reply-form{margin-top:13px;padding:12px}
 .hydra-reviews__empty{padding:20px;text-align:center;color:#819c87;border:1px dashed #355143}
-@media(max-width:600px){.hydra-reviews{padding:16px}.hydra-reviews__heading{align-items:flex-start;flex-direction:column}.hydra-reviews__score{text-align:left}}
+
+/* HYDRA Underground / Buyer Comment Area (CH-03) */
+.hydra-comments{margin:30px 0 48px;padding:28px;border:1px solid #304a3a;background:linear-gradient(135deg,#0b1c14,#070e0b);color:#dce7db}
+.hydra-comments select,.hydra-comments textarea{box-sizing:border-box;width:100%;background:#07100b;border:1px solid #345141;color:#f1f7f0;padding:12px 13px;font:14px sans-serif;border-radius:2px}
+.hydra-comments select:focus,.hydra-comments textarea:focus{outline:1px solid #b8f58b;box-shadow:0 0 14px #75cc7826}
+.hydra-comments label{font:12px monospace;color:#b8f58b}
+.hydra-comments__count{text-align:right;white-space:nowrap}
+.hydra-comments__count strong{display:block;font-size:28px;color:#b8f58b;text-shadow:0 0 15px #527e4a}
+.hydra-comments__count span{font:11px monospace;color:#9ab0a0}
+.hydra-comments__form-footer{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.hydra-comments__hint-inline{font:11px monospace;color:#839b8a}
+.hydra-comments__edited{color:#7da688}
+.hydra-comments__badge{padding:2px 8px;border:1px solid #8a6d3b;background:#261f10;color:#ebd188;font:10px monospace;letter-spacing:.06em}
+.hydra-comments__body{margin:12px 0;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;color:#e6f0e5}
+.hydra-comments__admin-note{margin-top:12px;padding:12px 15px;border-left:3px solid #ebd188;background:#1a190e}
+.hydra-comments__admin-note strong{font:11px monospace;color:#ebd188}
+.hydra-comments__admin-note p{margin:7px 0 0;white-space:pre-wrap;color:#e8e2c5}
+.hydra-comments__flag-box{margin-top:18px;padding:16px 18px;border:1px solid #b8f58b;background:rgba(184,245,139,.08);box-shadow:0 0 20px rgba(184,245,139,.12)}
+.hydra-comments__flag-box strong{display:block;font:700 12px monospace;color:#b8f58b;letter-spacing:.08em}
+.hydra-comments__flag-box p{margin:8px 0;font-size:13px;color:#dce7db}
+.hydra-comments__flag-box code{display:block;padding:10px 12px;background:#050a08;border:1px dashed #45684e;color:#b8f58b;font:700 14px monospace;word-break:break-all}
+.hydra-comments__actions{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid #1d3428}
+.hydra-comments__actions form{margin:0}
+.hydra-comments__action-btn{display:inline-block;padding:6px 12px;border:1px solid #345141;background:#07100b;color:#b1c6b6;font:11px monospace;text-decoration:none;cursor:pointer;transition:border-color .2s,color .2s}
+.hydra-comments__action-btn:hover{border-color:#b8f58b;color:#b8f58b}
+.hydra-comments__action-btn--warn:hover{border-color:#ebd188;color:#ebd188}
+.hydra-comments__action-btn--danger:hover{border-color:#bb685e;color:#ff9d94}
+.hydra-comments__edit{width:100%}
+.hydra-comments__edit summary{list-style:none}
+.hydra-comments__edit summary::-webkit-details-marker{display:none}
+.hydra-comments__edit-form{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:10px;padding:14px;border:1px solid #263f33;background:#08130e}
+
+@media(max-width:600px){.hydra-reviews,.hydra-comments{padding:16px}.hydra-reviews__heading{align-items:flex-start;flex-direction:column}.hydra-reviews__score,.hydra-comments__count{text-align:left}}

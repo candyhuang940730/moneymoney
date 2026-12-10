@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}舉報審核終端｜Hydra Underground{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/posts.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reviews.css') }}">
+
+<div class="page-shell">
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('website.index') }}">
+      <span class="brand-mark">H<span>/</span>U</span>
+      <span class="brand-name">HYDRA <strong>UNDERGROUND</strong></span>
+    </a>
+    <div class="header-actions">
+      <a class="header-link" href="{{ url_for('posts.seller_dashboard') }}">賣家管理中心</a>
+      <a class="header-link" href="{{ url_for('posts.post_list') }}">商品列表</a>
+      <a class="header-link" href="{{ url_for('ctf_center.index') }}">任務中心</a>
+    </div>
+  </header>
+
+  <main class="seller-main">
+    <div class="seller-status">
+      <span class="status-dot"></span>
+      ADMIN TERMINAL / REPORTED COMMENTS QUEUE
+    </div>
+
+    <section class="seller-hero">
+      <p class="eyebrow">HYDRA UNDERGROUND / MODERATION</p>
+      <h1>舉報留言<br><span>審核終端。</span></h1>
+      <p class="seller-description">
+        檢視買家回報的可疑留言紀錄，並視情況移除違規內容。
+      </p>
+    </section>
+
+    <section class="hydra-comments">
+      <div class="hydra-reviews__heading">
+        <div>
+          <p class="hydra-reviews__eyebrow">REPORTED QUEUE</p>
+          <h2>待審核／已審核舉報清單</h2>
+        </div>
+        <div class="hydra-comments__count">
+          <strong>{{ reported_comments|length }}</strong>
+          <span>筆舉報紀錄</span>
+        </div>
+      </div>
+
+      <div class="hydra-reviews__list">
+        {% for item in reported_comments %}
+          <article class="hydra-reviews__item hydra-comments__item">
+            <div class="hydra-reviews__meta">
+              <strong>{{ item.author_name }}</strong>
+              <small>貼文：{{ item.post_title }} (POST-{{ "%03d"|format(item.post_id) }})</small>
+              <small>舉報人：{{ item.reported_by or "未知" }}</small>
+              <small>{{ item.reported_at or item.created_at }}</small>
+            </div>
+            <div class="hydra-comments__body">{{ item.content | safe }}</div>
+            {% if item.admin_response %}
+              <div class="hydra-comments__admin-note">
+                <strong>審核紀錄</strong>
+                <p>{{ item.admin_response }}</p>
+              </div>
+            {% endif %}
+            <div class="hydra-comments__actions">
+              <a class="hydra-comments__action-btn" href="{{ url_for('posts.post_detail', post_id=item.post_id) }}#comment-{{ item.id }}">
+                前往貼文 ↗
+              </a>
+              <form method="post"
+                    action="{{ url_for('posts.delete_comment', post_id=item.post_id, comment_id=item.id) }}"
+                    onsubmit="return confirm('確定要刪除這則被舉報的留言嗎？');">
+                <input type="hidden" name="review_csrf" value="{{ csrf_token }}">
+                <button class="hydra-comments__action-btn hydra-comments__action-btn--danger" type="submit">
+                  刪除留言
+                </button>
+              </form>
+            </div>
+          </article>
+        {% else %}
+          <p class="hydra-reviews__empty">目前沒有待審核的買家舉報紀錄。</p>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>HYDRA UNDERGROUND / ADMIN MODERATION</span>
+    <span>本機授權資安教學靶場</span>
+  </footer>
+</div>
+{% endblock %}
