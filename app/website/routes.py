@@ -77,6 +77,9 @@ def create_website_blueprint(db: Database):
 
     @website_bp.after_app_request
     def reset_tier_when_leaving(response):
+        current_site_user = load_site_user()
+        if current_site_user and bool(current_site_user["is_admin"]):
+            return response
         if (
             request.endpoint
             and request.endpoint not in TIER_SCOPE
@@ -147,11 +150,14 @@ def create_website_blueprint(db: Database):
         session["site_user_id"] = result["id"]
 
         # 只有真正的管理員登入後才會觸發優惠券
-        session["admin_coupon_pending"] = bool(result["is_admin"])
+        is_admin_user = bool(result["is_admin"])
+        session["admin_coupon_pending"] = is_admin_user
 
-        # 登入成功後進入商品市場
+        # 登入成功後進入商品市場；管理員維持 admin tier，一般使用者重設為 standard
         response = redirect(url_for("website.products"))
-        response.set_cookie("hydra_tier", "standard", samesite="Lax")
+        response.set_cookie(
+            "hydra_tier", "admin" if is_admin_user else "standard", samesite="Lax"
+        )
 
         return response
 
@@ -177,7 +183,9 @@ def create_website_blueprint(db: Database):
 
         # 確認登入者真的具有管理員身分
         if popup_pending and current_site_user and bool(current_site_user["is_admin"]):
-            admin_coupon_flag = os.environ.get("ADMIN_COUPON_FLAG")
+            admin_coupon_flag = os.environ.get(
+                "ADMIN_COUPON_FLAG", "FLAG{Hydra_Admin_Coupon_Verified}"
+            )
 
         response = make_response(
             render_template(
@@ -189,9 +197,14 @@ def create_website_blueprint(db: Database):
             )
         )
 
-        # 保留原本的 Cookie 功能
+        # 保留原本的 Cookie 功能（管理員預設 admin，一般使用者預設 standard）
         if "hydra_tier" not in request.cookies:
-            response.set_cookie("hydra_tier", "standard", samesite="Lax")
+            default_tier = (
+                "admin"
+                if (current_site_user and bool(current_site_user["is_admin"]))
+                else "standard"
+            )
+            response.set_cookie("hydra_tier", default_tier, samesite="Lax")
 
         # 含 FLAG 的頁面不要被瀏覽器快取
         if admin_coupon_flag:

@@ -421,6 +421,7 @@ def seller_dashboard():
         posts=[dict(row) for row in rows],
         counts=counts,
         seller=seller,
+        is_admin=is_admin,
         keyword=keyword,
         selected_status=selected_status,
         selected_sort=selected_sort,
@@ -588,6 +589,7 @@ def seller_idor_challenge(post_id=None):
     )
 
 
-# 匯入評論模組，讓評論路由註冊到既有 posts_bp。
+# 匯入評論與買家留言模組，讓路由註冊到既有 posts_bp。
 # 必須放在檔案最末端、所有 posts_bp 路由之後。
 from app.website.market import reviews  # noqa: E402,F401
+from app.website.market import comments  # noqa: E402,F401

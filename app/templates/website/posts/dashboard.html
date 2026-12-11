@@ -112,9 +112,16 @@
                     <h2>我的商品貼文</h2>
                 </div>
 
-                <a class="seller-button" href="{{ url_for('posts.create_post') }}">
-                    ＋ 新增貼文 ↗
-                </a>
+                <div class="seller-header-actions">
+                    {% if is_admin %}
+                    <a class="seller-button" href="{{ url_for('posts.moderation_queue') }}">
+                        舉報審核終端 ↗
+                    </a>
+                    {% endif %}
+                    <a class="seller-button" href="{{ url_for('posts.create_post') }}">
+                        ＋ 新增貼文 ↗
+                    </a>
+                </div>
 
             </div>
 
