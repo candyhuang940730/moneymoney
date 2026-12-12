@@ -80,7 +80,7 @@
 
       <div class="intel-strip">
         <span>情報片段 01</span>
-        <p>「任何堅固的入口，都要先相信某個輸入。」</p>
+        <p>「大門只認得確切的名字，卻未必懂得分辨通行碼裡夾帶的句子。」</p>
       </div>
     </section>
 
@@ -166,7 +166,7 @@
 
           <div class="field-heading">
             <label for="password">存取密碼</label>
-            <a href="/site/forgot-password">忘記密碼？</a>
+            <a href="{{ url_for('website.forgot_password') }}">忘記密碼？</a>
           </div>
 
           <input id="password"
@@ -261,10 +261,20 @@
     </p>
 
     <p class="story-objective">
-      先建立買家帳號，再觀察登入與找回密碼流程
-      如何處理身分、輸入及查詢。
+      先建立買家席位。沒有名字，門不會為你亮起；
+      先在通道的另一端找出掌權者的代號，
+      再觀察入口在核對通行碼時如何聽信你的輸入。
       取得 FLAG 後，將它帶回任務中心。
     </p>
+
+    <div class="investigation-box">
+      <h3>登入結果怎麼看</h3>
+      <ul>
+        <li><strong>登入成功</strong>　身分驗證完成，系統會帶你進入地下商品市場。</li>
+        <li><strong>帳號或密碼錯誤</strong>　這次登入驗證未通過。請確認你輸入的是註冊時使用的帳號與密碼，再試一次。</li>
+        <li><strong>出現錯誤頁面或登入中斷</strong>　系統未能完成這次登入。請稍後再試，若情況持續，請記下發生時間與畫面並回報。</li>
+      </ul>
+    </div>
 
     <div class="investigation-box">
       <h3>可以觀察的方向</h3>

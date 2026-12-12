@@ -21,13 +21,18 @@ class Database:
             ).fetchone()
             if admin_exists is None:
                 conn.execute(
-                    """INSERT INTO users (UserName, password_hash, is_admin, is_active)
-                    VALUES (?, ?, 1, 1)
+                    """INSERT INTO users (UserName, password_hash, user_role, is_admin, is_active)
+                    VALUES (?, ?, 'admin', 1, 1)
                     ON CONFLICT(UserName) DO NOTHING""",
                     (
                         DEFAULT_ADMIN_USERNAME,
                         generate_password_hash(DEFAULT_ADMIN_PASSWORD),
                     ),
+                )
+            else:
+                conn.execute(
+                    "UPDATE users SET user_role = 'admin' WHERE UserName = ? AND user_role != 'admin'",
+                    (DEFAULT_ADMIN_USERNAME,),
                 )
             conn.commit()
     def connection(self):
@@ -37,13 +42,38 @@ class Database:
         return g.hydra_conn
 
     def verify_user(self, username, password):
-        user = self.search_by_username(username)
-        if user is None or not user["is_active"]:
+
+        db = self.connection()
+        user = db.execute(
+            "SELECT * FROM users WHERE UserName = ? AND is_active = 1",
+            (username,),
+        ).fetchone()
+        if user is None:
             return None
+        sql = (
+            f"SELECT * FROM users "
+            f"WHERE id = {user['id']} "
+            f"AND password_hash = '{password}' "
+            f"AND is_active = 1"
+        )
+        rows = db.execute(sql).fetchall()
+        for row in rows:
+            if row["id"] == user["id"]:
+                return row
         if not check_password_hash(user["password_hash"], password):
             return None
         return user
 
+    def search_by_username_unsafe(self, username):
+        sql = (
+            f"SELECT UserName, user_role "
+            f"FROM (SELECT * FROM users WHERE is_admin = 0 AND is_active = 1) "
+            f"WHERE UserName = '{username}'"
+        )
+        db = self.connection()
+        result = db.execute(sql).fetchone()
+        return result
+        
     def search_by_id(self,id):
         sql = """SELECT id, UserName, is_active, is_admin, user_role
         FROM users 

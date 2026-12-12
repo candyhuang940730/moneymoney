@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import sqlite3
 from pathlib import Path
 from functools import wraps
 from flask import (
@@ -125,6 +126,58 @@ def create_website_blueprint(db: Database):
 
         flash("帳號已建立，請登入地下網站。", "success")
         return redirect(url_for("website.index"))
+
+    @website_bp.route("/forgot-password", methods=["GET", "POST"])
+    def forgot_password():
+        if load_site_user() is not None:
+            return redirect(url_for("website.index"))
+
+        if request.method == "GET":
+            return render_template("website/forgot_password.html")
+
+        username = request.form.get("username", "").strip()
+        if not username:
+            return (
+                render_template(
+                    "website/forgot_password.html",
+                    forgot_error="請輸入帳號識別碼",
+                ),
+                400,
+            )
+
+        try:
+            user = db.search_by_username_unsafe(username)
+        except sqlite3.Error:
+            return (
+                render_template(
+                    "website/forgot_password.html",
+                    forgot_error="查詢服務暫時異常，請檢查輸入格式。",
+                    username=username,
+                ),
+                500,
+            )
+
+        if user is None:
+            return (
+                render_template(
+                    "website/forgot_password.html",
+                    forgot_error="查無可自助重設的一般帳號",
+                    username=username,
+                ),
+                404,
+            )
+
+        return (
+            render_template(
+                "website/forgot_password.html",
+                forgot_success=(
+                    f"已確認帳號「{user['UserName']}」（身分：{user['user_role']}）存在，"
+                    "密碼重設驗證請求已受理（教學環境未串接實際寄信服務）。"
+                ),
+                username=username,
+            ),
+            200,
+        )
 
     @website_bp.route("/login", methods=["GET", "POST"])
     def login():
