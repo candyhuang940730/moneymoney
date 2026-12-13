@@ -1,4 +1,11 @@
-from flask import Blueprint, render_template
+import secrets
+import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
+
+from app.flag_settings import get_chapter_flags
 
 ctf_center_bp = Blueprint("ctf_center", __name__, url_prefix="/ctf")
 
@@ -11,7 +18,64 @@ CHAPTERS = (
 )
 
 
+@contextmanager
+def progress_connection():
+    path = Path(current_app.instance_path) / "ctf_progress.sqlite3"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS completed_chapters (chapter TEXT PRIMARY KEY NOT NULL)"
+        )
+        yield connection
+
+
+def render_chapters(error_chapter=None, flag_error=None):
+    with progress_connection() as connection:
+        rows = connection.execute("SELECT chapter FROM completed_chapters")
+        completed = {chapter for (chapter,) in rows}
+
+    csrf_token = session.get("ctf_flag_csrf")
+    if csrf_token is None:
+        csrf_token = secrets.token_urlsafe(32)
+        session["ctf_flag_csrf"] = csrf_token
+
+    available = {chapter for chapter, flag in get_chapter_flags().items() if flag}
+    return render_template(
+        "ctf_center/index.html",
+        chapters=CHAPTERS,
+        completed=completed,
+        available=available,
+        csrf_token=csrf_token,
+        error_chapter=error_chapter,
+        flag_error=flag_error,
+    )
+
+
 @ctf_center_bp.get("/")
 def index():
-    return render_template("ctf_center/index.html", chapters=CHAPTERS)
+    return render_chapters()
+
+
+@ctf_center_bp.post("/chapters/<chapter>/flag")
+def submit_flag(chapter):
+    expected = get_chapter_flags().get(chapter)
+    if not expected:
+        abort(404)
+
+    csrf_token = session.get("ctf_flag_csrf", "")
+    submitted_csrf = request.form.get("csrf_token", "")
+    if not csrf_token or not secrets.compare_digest(csrf_token.encode(), submitted_csrf.encode()):
+        return render_chapters(chapter, "表單驗證失敗，請重新整理後再試。"), 400
+
+    submitted = request.form.get("flag", "").strip()
+    if not secrets.compare_digest(submitted.encode(), expected.encode()):
+        return render_chapters(chapter, "FLAG 錯誤，請確認是否為本章的 FLAG。"), 422
+
+    with progress_connection() as connection:
+        connection.execute(
+            "INSERT INTO completed_chapters (chapter) VALUES (?) ON CONFLICT(chapter) DO NOTHING",
+            (chapter,),
+        )
+
+    return redirect(url_for("ctf_center.index", _anchor=f"chapter-{chapter}"), code=303)
 

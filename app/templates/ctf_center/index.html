@@ -32,14 +32,33 @@
         <div>
           <p class="eyebrow">調查路線</p>
           <h2 id="chapters-title">五份任務檔案</h2>
-        </div><span>01 — 05</span>
+        </div><span>{{ completed|length }}／{{ chapters|length }} 章完成</span>
       </div>
       <ol class="chapter-list">
         {% for chapter in chapters %}
-        <li class="chapter-row"><span class="chapter-number">{{ chapter.number }}</span>
-          <div><strong>{{ chapter.title }}</strong>
+        <li class="chapter-row" id="chapter-{{ chapter.number }}">
+          <span class="chapter-number">{{ chapter.number }}</span>
+          <div>
+            <strong>{{ chapter.title }}</strong>
             <p>{{ chapter.summary }}</p>
-          </div><span class="chapter-symbol" aria-hidden="true">◇</span>
+            {% if chapter.number in completed %}
+              <p class="chapter-completed">✓ 已完成</p>
+            {% elif chapter.number in available %}
+              <form class="chapter-flag-form" method="post"
+                    action="{{ url_for('ctf_center.submit_flag', chapter=chapter.number, _anchor='chapter-' ~ chapter.number) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="text" name="flag" aria-label="{{ chapter.title }}的 FLAG"
+                       placeholder="輸入 FLAG" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+                <button type="submit">提交 FLAG</button>
+              </form>
+            {% else %}
+              <p>待開放</p>
+            {% endif %}
+            {% if error_chapter == chapter.number %}
+              <p class="chapter-flag-error" role="alert">{{ flag_error }}</p>
+            {% endif %}
+          </div>
+          <span class="chapter-symbol" aria-hidden="true">◇</span>
         </li>
         {% endfor %}
       </ol>

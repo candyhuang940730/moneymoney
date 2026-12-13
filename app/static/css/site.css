@@ -230,6 +230,17 @@ a { color: inherit; }
 .chapter-row strong { display: block; font-size: 16px; }
 .chapter-row p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
 .chapter-symbol { color: var(--faint); font: 23px var(--mono); animation: center-signal 3.5s ease-in-out infinite; }
+.chapter-flag-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chapter-flag-form input[type="text"], .chapter-flag-form button {
+  padding: 7px 10px;
+  border: 1px solid var(--line-bright);
+  font-size: 12px;
+}
+.chapter-flag-form input[type="text"] { flex: 1 1 16ch; min-width: 0; max-width: 24rem; background: var(--bg); color: var(--text); }
+.chapter-flag-form button { background: var(--surface-strong); color: var(--green); }
+.chapter-flag-form button:hover { border-color: var(--green); }
+.chapter-row .chapter-completed { color: var(--green); font-weight: 700; }
+.chapter-row .chapter-flag-error { margin-top: 8px; color: #e3a9a0; }
 
 @keyframes center-file-scan {
   from { transform: translateY(-100%); }

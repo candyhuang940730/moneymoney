@@ -1,6 +1,5 @@
 import json
 import math
-import os
 import sqlite3
 from pathlib import Path
 from functools import wraps
@@ -15,10 +14,8 @@ from flask import (
     url_for,
     flash,
 )
+from app.flag_settings import FLAG_2, get_admin_coupon_flag
 from app.website.database import Database
-
-# FLAG 只存在伺服器端，部署時用環境變數 HYDRA_FLAG_2 覆寫
-FLAG_2 = os.environ.get("HYDRA_FLAG_2", "FLAG{Logic_Is_Wealth_In_Darkness}")
 
 
 def load_products() -> list[dict]:
@@ -236,9 +233,7 @@ def create_website_blueprint(db: Database):
 
         # 確認登入者真的具有管理員身分
         if popup_pending and current_site_user and bool(current_site_user["is_admin"]):
-            admin_coupon_flag = os.environ.get(
-                "ADMIN_COUPON_FLAG", "FLAG{Hydra_Admin_Coupon_Verified}"
-            )
+            admin_coupon_flag = get_admin_coupon_flag()
 
         response = make_response(
             render_template(

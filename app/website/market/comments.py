@@ -4,7 +4,6 @@
 此模組實作買家留言（新增、編輯、刪除、舉報）與管理員舉報審核機制。
 """
 
-import os
 import re
 import sqlite3
 from contextlib import closing
@@ -19,15 +18,13 @@ from flask import (
     url_for,
 )
 
+from app.flag_settings import FLAG_3
 from app.website.market.posts import get_db, posts_bp
 from app.website.market.reviews import (
     current_site_user,
     form_csrf_token,
     verify_review_csrf,
 )
-
-# 第三章 FLAG 只存在伺服器端，部署時可用環境變數 HYDRA_FLAG_3 覆寫
-FLAG_3 = os.environ.get("HYDRA_FLAG_3", "FLAG{Dark_Comms_XSS_Admin_Bot}")
 
 # 用於模擬管理員瀏覽器開啟舉報留言時，偵測是否觸發前端腳本執行
 _SCRIPT_TAG_RE = re.compile(r"<\s*script\b", re.IGNORECASE)
