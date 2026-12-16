@@ -309,8 +309,28 @@
   </span>
 </dialog>
 
+<aside class="support-widget" aria-label="AI 客服">
+  <section class="support-panel" id="support-panel" aria-labelledby="support-title" hidden>
+    <div class="support-heading">
+      <strong id="support-title">AI 客服</strong>
+      <a href="{{ url_for('support.settings') }}" target="_blank" rel="noopener noreferrer">客服設定 ↗</a>
+      <button type="button" id="support-close" aria-label="收合 AI 客服">×</button>
+    </div>
+    <div id="support-notice" role="status">
+      <p id="support-status">正在連線至客服…</p>
+      <button type="button" id="support-retry" hidden>重新連線</button>
+    </div>
+    <iframe id="support-frame" data-src="{{ url_for('support.chat_widget') }}" title="AI 客服聊天室" referrerpolicy="no-referrer" hidden></iframe>
+  </section>
+  <button type="button" class="support-launcher" aria-controls="support-panel" aria-expanded="false">
+    <span class="support-icon" aria-hidden="true">···</span>
+    AI 客服
+  </button>
+</aside>
+
 {% endblock %}
 
 {% block scripts %}
 <script defer src="{{ url_for('static', filename='js/story_intro.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/chat_widget.js') }}"></script>
 {% endblock %}
