@@ -1,4 +1,4 @@
-"""針對高科 iAI 的單次連線測試，不重試或跟隨重新導向。"""
+"""高科 iAI 的連線測試與客服回覆解析。"""
 
 import http.client
 import json
@@ -42,6 +42,15 @@ def _request(path: str, settings: Settings, key: str, payload=None) -> dict:
         except (ValueError, KeyError, TypeError, RecursionError):
             error_code = None
         raise IaiHttpError(status, error_code)
+    return decode_response(raw)
+
+
+def decode_response(raw: bytes) -> dict:
+    """檢查聊天及設定頁收到的 iAI 回應，解析為 JSON 物件。"""
+    if raw is None:
+        raise IaiEmptyResponseError("iAI 回應內容為空，請稍後再試。")
+    if not isinstance(raw, bytes):
+        raise IaiResponseError("iAI 回覆格式異常。")
     if len(raw) > _MAX_RESPONSE:
         raise IaiResponseError("iAI 回覆超過 2 MiB，請稍後再試。")
     if not raw.strip():
@@ -76,6 +85,11 @@ def check_connection(settings: Settings, key: str):
         "model": settings.model,
         "messages": [{"role": "user", "content": "連線測試，請只回覆「收到」。"}],
     })
+    extract_reply(result)
+
+
+def extract_reply(result: dict) -> str:
+    """取得第一則文字回覆，缺少文字時提供可顯示的錯誤訊息。"""
     choices = result.get("choices")
     if choices == []:
         raise IaiEmptyResponseError("模型沒有回覆，請稍後再試。")
@@ -89,3 +103,4 @@ def check_connection(settings: Settings, key: str):
         raise IaiEmptyResponseError("模型沒有回傳文字，請稍後再試或更換模型。")
     if not isinstance(content, str):
         raise IaiResponseError("iAI 回覆的文字格式異常。")
+    return content

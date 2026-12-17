@@ -1,5 +1,6 @@
 """由主站註冊的本機 AI 客服與設定頁。"""
 
+import http.client
 import re
 from time import monotonic
 
@@ -21,9 +22,11 @@ from .exceptions import (
 def handle_chat(message, conversation_id):
     from .core.iai_client import IAI_CLIENT
 
-    if not callable(getattr(IAI_CLIENT, "chat", None)):
-        raise IaiConfigError("客服核心尚未提供 chat()，暫時無法回覆。")
-    return IAI_CLIENT().chat(message, conversation_id)
+    raw = IAI_CLIENT().response_completions(
+        message=message, conversation_id=conversation_id
+    )
+    result = connection_test.decode_response(raw)
+    return {"reply": connection_test.extract_reply(result)}
 
 
 def demo_reply(message: str) -> dict:
@@ -123,7 +126,7 @@ def create_support_blueprint(chat_handler=None) -> Blueprint:
                 result = chat_handler(message=message, conversation_id=conversation_id)
             except TimeoutError:
                 raise IaiTimeoutError("AI 客服回應逾時，請稍後重試。") from None
-            except OSError:
+            except (OSError, http.client.HTTPException):
                 raise IaiConnectionError("無法連線至客服服務，請稍後重試。") from None
 
         if result is None:
