@@ -119,6 +119,41 @@ class Database:
             raise
         return None
 
+    def list_users(self):
+        """列出所有使用者基本資料（不含密碼雜湊）供管理員管理頁面顯示。"""
+        sql = """SELECT id, UserName, user_role, is_admin, is_active
+        FROM users
+        ORDER BY id ASC
+        """
+        db = self.connection()
+        return db.execute(sql).fetchall()
+
+    def update_user_role(self, user_id, new_role):
+        """更新一般使用者的角色（buyer / seller）；保留預設管理員帳號不被異動。"""
+        if new_role not in ("buyer", "seller"):
+            return False
+        db = self.connection()
+        cur = db.execute(
+            """UPDATE users
+            SET user_role = ?
+            WHERE id = ? AND UserName != ?""",
+            (new_role, user_id, DEFAULT_ADMIN_USERNAME),
+        )
+        db.commit()
+        return cur.rowcount == 1
+
+    def toggle_user_active(self, user_id):
+        """切換一般使用者的啟用狀態；保留預設管理員帳號不被停用。"""
+        db = self.connection()
+        cur = db.execute(
+            """UPDATE users
+            SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END
+            WHERE id = ? AND UserName != ?""",
+            (user_id, DEFAULT_ADMIN_USERNAME),
+        )
+        db.commit()
+        return cur.rowcount == 1
+
     def close_connection(self, error=None):
         conn = g.pop("hydra_conn", None)
         if conn is not None:

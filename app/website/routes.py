@@ -15,6 +15,10 @@ from flask import (
     flash,
 )
 from app.flag_settings import FLAG_2, get_admin_coupon_flag
+from app.website.admin_dashboard import (
+    encode_hydra_auth_cookie,
+    register_admin_routes,
+)
 from app.website.database import Database
 
 
@@ -208,6 +212,9 @@ def create_website_blueprint(db: Database):
         response.set_cookie(
             "hydra_tier", "admin" if is_admin_user else "standard", samesite="Lax"
         )
+        response.set_cookie(
+            "hydra_auth", encode_hydra_auth_cookie(result), samesite="Lax"
+        )
 
         return response
 
@@ -216,6 +223,7 @@ def create_website_blueprint(db: Database):
         session.pop("site_user_id", None)
         response = redirect(url_for("website.index"))
         response.delete_cookie("hydra_tier")
+        response.delete_cookie("hydra_auth")
         return response
 
     # 商品清單頁面（BTC 計價，正常商品頁面初始 0 BTC）
@@ -253,6 +261,12 @@ def create_website_blueprint(db: Database):
                 else "standard"
             )
             response.set_cookie("hydra_tier", default_tier, samesite="Lax")
+        if "hydra_auth" not in request.cookies and current_site_user:
+            response.set_cookie(
+                "hydra_auth",
+                encode_hydra_auth_cookie(current_site_user),
+                samesite="Lax",
+            )
 
         # 含 FLAG 的頁面不要被瀏覽器快取
         if admin_coupon_flag:
@@ -435,5 +449,7 @@ def create_website_blueprint(db: Database):
         return jsonify(
             {"success": True, "balance": 0, "message": "帳戶 BTC 餘額已重設為 0。"}
         )
+
+    register_admin_routes(website_bp, db, load_site_user, login_required)
 
     return website_bp

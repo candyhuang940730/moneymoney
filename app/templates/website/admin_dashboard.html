@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}管理員後台｜Hydra Underground{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/posts.css') }}">
+
+<div class="page-shell">
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('website.index') }}">
+      <span class="brand-mark">H<span>/</span>U</span>
+      <span class="brand-name">HYDRA <strong>UNDERGROUND</strong></span>
+    </a>
+    <div class="header-actions">
+      <a class="header-link" href="{{ url_for('website.products') }}">地下商品市場</a>
+      <a class="header-link" href="{{ url_for('posts.post_list') }}">賣家情報區</a>
+      <a class="header-link" href="{{ url_for('posts.seller_dashboard') }}">賣家管理中心</a>
+      <a class="header-link" href="{{ url_for('ctf_center.index') }}">任務中心</a>
+    </div>
+  </header>
+
+  <main class="seller-main">
+    <div class="seller-status">
+      <span class="status-dot"></span>
+      ADMIN TERMINAL / USER MANAGEMENT DASHBOARD
+      {% if access_source == "hydra_auth_token" %}
+      <span style="color: #ebd188; margin-left: 8px;">[UNLOCKED VIA HYDRA_AUTH TOKEN]</span>
+      {% endif %}
+    </div>
+
+    <section class="seller-hero">
+      <p class="eyebrow">HYDRA UNDERGROUND / PRIVILEGED ACCESS</p>
+      <h1>管理員後台。<br><span>使用者管理中心。</span></h1>
+      <p class="seller-description">
+        目前檢視身分：{{ claims.get("username", current_user.UserName if current_user else "admin") }}
+        （驗證來源：{{ "系統管理員 Session" if access_source == "session_admin" else "hydra_auth 憑證權限提升" }}）。
+      </p>
+    </section>
+
+    <!-- 解鎖 FLAG 橫幅 -->
+    <section class="seller-detail-card" style="margin-top: 28px; border-color: var(--green); box-shadow: 0 0 24px rgba(184, 245, 139, 0.12);">
+      <div class="seller-card-top">
+        <span>ADMIN DASHBOARD UNLOCKED</span>
+        <span>PRIVILEGE ESCALATION VERIFIED</span>
+      </div>
+      <h2 style="margin: 14px 0 8px; color: var(--green);">已成功開啟管理員使用者管理頁面</h2>
+      <p style="color: var(--muted); font-size: 13px; margin: 0 0 14px;">
+        系統已授權存取管理員後台旗標與全站使用者名冊：
+      </p>
+      <div style="display: flex; align-items: center; gap: 12px; background: #050a08; border: 1px dashed var(--line-bright); padding: 12px 16px;">
+        <code id="admin-dashboard-flag-code" style="flex: 1; font-family: var(--mono); font-size: 15px; font-weight: bold; color: var(--green); word-break: break-all;">{{ admin_dashboard_flag }}</code>
+        <button type="button" id="btn-copy-admin-flag" class="seller-button" style="padding: 8px 16px;">複製 FLAG</button>
+      </div>
+    </section>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      {% if category in ["admin_success", "admin_error"] %}
+        <div class="form-feedback {{ 'form-feedback--success' if category == 'admin_success' else '' }}" role="status" style="margin-top: 20px;">
+          {{ message }}
+        </div>
+      {% endif %}
+    {% endfor %}
+
+    <!-- 使用者統計 -->
+    <section class="dashboard-section">
+      <div class="dashboard-section-heading">
+        <p class="eyebrow">USER DIRECTORY OVERVIEW</p>
+        <h2>帳號統計</h2>
+      </div>
+      <div class="dashboard-stats">
+        <div class="dashboard-stat-card">
+          <span class="dashboard-stat-label">總帳號數</span>
+          <strong>{{ stats.total }}</strong>
+          <small>TOTAL USERS</small>
+        </div>
+        <div class="dashboard-stat-card">
+          <span class="dashboard-stat-label">管理員</span>
+          <strong>{{ stats.admins }}</strong>
+          <small>ADMINS</small>
+        </div>
+        <div class="dashboard-stat-card">
+          <span class="dashboard-stat-label">賣家帳號</span>
+          <strong>{{ stats.sellers }}</strong>
+          <small>SELLERS</small>
+        </div>
+        <div class="dashboard-stat-card">
+          <span class="dashboard-stat-label">買家帳號</span>
+          <strong>{{ stats.buyers }}</strong>
+          <small>BUYERS</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 使用者管理清單 -->
+    <section class="dashboard-section">
+      <div class="seller-section-header">
+        <div>
+          <p class="eyebrow">ACCOUNT CONTROL</p>
+          <h2>使用者管理列表</h2>
+        </div>
+        {% if current_user and current_user.is_admin %}
+          <a class="seller-button" href="{{ url_for('posts.moderation_queue') }}">舉報審核終端 ↗</a>
+        {% endif %}
+      </div>
+
+      <div class="dashboard-table-wrapper">
+        <table class="dashboard-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>帳號名稱</th>
+              <th>角色權限</th>
+              <th>帳號狀態</th>
+              <th>管理操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td style="font-family: var(--mono); color: var(--muted);">#{{ u.id }}</td>
+              <td>
+                <strong>{{ u.UserName }}</strong>
+                {% if current_user and current_user.id == u.id %}
+                  <small style="color: var(--green); font-family: var(--mono); margin-left: 6px;">(目前登入)</small>
+                {% endif %}
+              </td>
+              <td>
+                {% if u.is_admin %}
+                  <span class="seller-status-badge status-active">★ ADMIN</span>
+                {% elif u.user_role == "seller" %}
+                  <span class="seller-status-badge status-draft">◆ SELLER</span>
+                {% else %}
+                  <span class="seller-status-badge status-inactive">● BUYER</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if u.is_active %}
+                  <span style="color: var(--green); font-family: var(--mono); font-size: 12px;">● 啟用中</span>
+                {% else %}
+                  <span style="color: #ff9d94; font-family: var(--mono); font-size: 12px;">○ 已停用</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if u.UserName == default_admin_username %}
+                  <span style="color: var(--faint); font-family: var(--mono); font-size: 11px;">系統保護帳號</span>
+                {% else %}
+                  <div class="dashboard-actions">
+                    <form method="post" action="{{ url_for('website.admin_change_user_role', user_id=u.id) }}">
+                      <input type="hidden" name="admin_csrf" value="{{ admin_csrf_token }}">
+                      <input type="hidden" name="user_role" value="{{ 'buyer' if u.user_role == 'seller' else 'seller' }}">
+                      <button type="submit" class="dashboard-toggle-button">
+                        {{ '設為 buyer' if u.user_role == 'seller' else '設為 seller' }}
+                      </button>
+                    </form>
+
+                    {% if not (current_user and current_user.id == u.id) %}
+                      <form method="post" action="{{ url_for('website.admin_toggle_user_active', user_id=u.id) }}">
+                        <input type="hidden" name="admin_csrf" value="{{ admin_csrf_token }}">
+                        <button type="submit" class="{{ 'dashboard-delete-button' if u.is_active else 'dashboard-toggle-button' }}">
+                          {{ '停用帳號' if u.is_active else '啟用帳號' }}
+                        </button>
+                      </form>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="dashboard-empty">目前沒有任何使用者資料。</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>HYDRA UNDERGROUND / ADMIN DASHBOARD</span>
+    <span>本機授權資安教學靶場</span>
+  </footer>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const copyBtn = document.getElementById("btn-copy-admin-flag");
+    const codeEl = document.getElementById("admin-dashboard-flag-code");
+    if (!copyBtn || !codeEl) return;
+    copyBtn.addEventListener("click", () => {
+      const flagText = codeEl.textContent.trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(flagText).then(() => {
+          copyBtn.textContent = "已複製！";
+          setTimeout(() => { copyBtn.textContent = "複製 FLAG"; }, 2000);
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}
