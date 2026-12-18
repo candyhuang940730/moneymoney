@@ -7,7 +7,6 @@
 
 import base64
 import json
-import os
 import secrets
 
 from flask import (
@@ -21,12 +20,11 @@ from flask import (
     url_for,
 )
 
+from app.flag_settings import get_admin_dashboard_flag
 from app.website.database import DEFAULT_ADMIN_USERNAME, Database
 
-# 管理員 Dashboard 解鎖 FLAG，可由環境變數 HYDRA_ADMIN_FLAG 覆寫
-ADMIN_DASHBOARD_FLAG = os.environ.get(
-    "HYDRA_ADMIN_FLAG", "FLAG{Weak_Token_Admin_Dashboard_Pwned}"
-)
+# 管理員 Dashboard 解鎖 FLAG，與任務中心第四章共用設定
+ADMIN_DASHBOARD_FLAG = get_admin_dashboard_flag()
 
 
 def encode_hydra_auth_cookie(user) -> str:
@@ -157,7 +155,7 @@ def register_admin_routes(website_bp, db: Database, load_site_user, login_requir
             "active": sum(1 for u in users if u["is_active"]),
         }
 
-        flag = os.environ.get("HYDRA_ADMIN_FLAG", ADMIN_DASHBOARD_FLAG)
+        flag = get_admin_dashboard_flag()
         resp = make_response(
             render_template(
                 "website/admin_dashboard.html",

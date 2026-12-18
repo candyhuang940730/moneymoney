@@ -11,9 +11,18 @@ def get_admin_coupon_flag() -> str:
     return os.environ.get("ADMIN_COUPON_FLAG", "FLAG{Hydra_Admin_Coupon_Verified}")
 
 
+def get_admin_dashboard_flag() -> str:
+    return (
+        os.environ.get("HYDRA_ADMIN_FLAG")
+        or os.environ.get("HYDRA_FLAG_4")
+        or "FLAG{Weak_Token_Admin_Dashboard_Pwned}"
+    )
+
+
 def get_chapter_flags() -> dict[str, str]:
     return {
         "01": get_admin_coupon_flag(),
         "02": FLAG_2,
         "03": FLAG_3,
+        "04": get_admin_dashboard_flag(),
     }
