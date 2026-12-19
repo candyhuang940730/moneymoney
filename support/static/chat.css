@@ -171,3 +171,16 @@ textarea::placeholder { color: #90a097; }
 .embedded textarea { flex: 1; height: 64px; min-width: 0; padding: 8px 10px; line-height: 1.45; }
 .embedded #send { min-width: auto; white-space: nowrap; padding: 7px 10px; }
 .embedded .controls { padding: 0 8px 8px 0; }
+
+.ticket-draft {
+  max-width: 94%;
+  padding: 14px;
+  border: 1px solid #49654e;
+  border-radius: 10px;
+  background: #14271d;
+  overflow-wrap: anywhere;
+}
+.ticket-draft strong, .ticket-draft [role="status"] { color: var(--green); }
+.ticket-draft p { margin: 6px 0 12px; white-space: pre-wrap; }
+.ticket-draft button { margin-right: 8px; }
+.ticket-draft button:first-child { color: #102014; background: var(--green); font-weight: bold; }

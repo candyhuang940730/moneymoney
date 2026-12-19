@@ -15,11 +15,10 @@ const questions = document.querySelectorAll(".questions button");
 let conversationId = crypto.randomUUID();
 let activeRequest = null;
 let failedMessage = "";
-let ready = demo;
 let timeoutSeconds = 120;
 
 function refreshControls() {
-  const blocked = !ready || activeRequest !== null;
+  const blocked = activeRequest !== null;
   send.disabled = blocked || !input.value.trim();
   reset.disabled = !messages.childElementCount && !input.value;
   retry.disabled = blocked || !failedMessage;
@@ -36,12 +35,10 @@ async function loadSettings() {
     if (!response.ok) throw new Error();
     const settings = await response.json();
     model.textContent = (demo ? "預設模型 · " : "模型 · ") + settings.model;
-    state.textContent = settings.has_api_key ? "金鑰已儲存" : "尚未設定金鑰";
+    state.textContent = settings.has_api_key ? "金鑰已儲存" : "本機查詢可用";
     configure.hidden = settings.has_api_key;
-    ready = demo || settings.has_api_key;
     timeoutSeconds = settings.timeout_seconds;
   } catch {
-    ready = demo;
     model.textContent = "無法讀取客服設定";
     state.textContent = "";
     configure.hidden = false;
@@ -69,6 +66,49 @@ function appendMessage(author, text, status) {
   messages.append(turn);
 }
 
+function showDraft(draft) {
+  const card = document.createElement("section");
+  card.className = "ticket-draft";
+  const label = { create_ticket: "建立工單", update_ticket: "更新工單", close_ticket: "結案" }[draft.action];
+  const title = document.createElement("strong");
+  title.textContent = label + (draft.ticket_id ? " #" + draft.ticket_id : "") + " · " + draft.subject;
+  const body = document.createElement("p");
+  body.textContent = draft.description;
+  const feedback = document.createElement("div");
+  feedback.setAttribute("role", "status");
+  const actions = document.createElement("div");
+  const cid = conversationId;
+  for (const cancel of [false, true]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = cancel ? "取消" : "確認" + label;
+    button.addEventListener("click", async () => {
+      if (cid !== conversationId || actions.hidden) return;
+      actions.hidden = true;
+      feedback.textContent = "處理中…";
+      try {
+        const response = await fetch(document.body.dataset.confirmUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: draft.token, conversation_id: cid, cancel }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success || data.conversation_id !== cid) {
+          feedback.textContent = data.message || "無法確認草稿，請查看我的工單。";
+          return;
+        }
+        feedback.textContent = data.reply;
+      } catch {
+        feedback.textContent = "未收到確認結果，請查看我的工單。";
+      }
+    });
+    actions.append(button);
+  }
+  card.append(title, body, actions, feedback);
+  messages.append(card);
+}
+
 function showFailure(message, reason) {
   failedMessage = message;
   document.querySelector("#error").textContent = reason;
@@ -76,7 +116,7 @@ function showFailure(message, reason) {
 }
 
 async function submitMessage(message, retrying = false) {
-  if (!ready || activeRequest || !message) return;
+  if (activeRequest || !message) return;
   const request = new AbortController();
   activeRequest = request;
   const timer = setTimeout(() => request.abort(), (timeoutSeconds + 5) * 1000);
@@ -104,6 +144,7 @@ async function submitMessage(message, retrying = false) {
       showFailure(message, "客服沒有回覆，請重新傳送。");
     } else {
       appendMessage("assistant", data.reply, data.tool_status);
+      if (data.draft) showDraft(data.draft);
     }
   } catch (error) {
     if (activeRequest !== request) return;
@@ -124,7 +165,7 @@ async function submitMessage(message, retrying = false) {
 composer.addEventListener("submit", event => {
   event.preventDefault();
   const message = input.value.trim();
-  if (!message || activeRequest || !ready) return;
+  if (!message || activeRequest) return;
   input.value = "";
   submitMessage(message);
   input.focus();
@@ -137,7 +178,12 @@ input.addEventListener("keydown", event => {
   }
 });
 questions.forEach(button => {
-  button.addEventListener("click", () => submitMessage(button.textContent.trim()));
+  button.addEventListener("click", () => {
+    if (!button.dataset.fill) return submitMessage(button.textContent.trim());
+    input.value = button.dataset.fill;
+    input.focus();
+    refreshControls();
+  });
 });
 retry.addEventListener("click", () => submitMessage(failedMessage, true));
 reset.addEventListener("click", () => {

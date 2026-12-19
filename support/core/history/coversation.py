@@ -2,12 +2,12 @@ import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
-from support.config import CONFIG_PATH
+from support import config
 from flask import g
 
 class Conversation:
     def __init__(self):
-        self.db_path = CONFIG_PATH.with_name("support.sqlite3")
+        self.db_path = config.CONFIG_PATH.with_name("support.sqlite3")
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.schema_path = Path(__file__).with_name("conversation_schema.sql")
         self.init_db()
@@ -21,7 +21,7 @@ class Conversation:
             g.history_conn.execute("PRAGMA foreign_keys = ON")
             g.history_conn.row_factory = sqlite3.Row
         return g.history_conn
-    
+
     def search_conversation(self,conversation_id):
         self.conversation_id = conversation_id
         sql = """SELECT conversation_id, messages, created_at
@@ -55,7 +55,7 @@ class Conversation:
             )
         return cursor.rowcount == 1
 
-    def insert_new_message(self, conversation_id, user_text, assistant_text):
+    def insert_new_message(self, conversation_id, user_text, assistant_text, *, local=False):
         conn = self.connection()
         with conn:
             conn.execute(
@@ -70,12 +70,12 @@ class Conversation:
                 UPDATE conversations
                 SET messages = json_insert(
                     messages,
-                    '$[#]', json_object('role', 'user',      'content', ?),
-                    '$[#]', json_object('role', 'assistant', 'content', ?)
+                    '$[#]', json_object('role', 'user',      'content', ?, 'local', ?),
+                    '$[#]', json_object('role', 'assistant', 'content', ?, 'local', ?)
                 )
                 WHERE conversation_id = ?
                 """,
-                (user_text, assistant_text, conversation_id),
+                (user_text, local, assistant_text, local, conversation_id),
             )
 
     def delete_conversation(self, conversation_id):

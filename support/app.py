@@ -2,12 +2,12 @@
 
 import http.client
 import re
+import sqlite3
 from time import monotonic
 
-from flask import Blueprint, abort, jsonify, render_template, request
+from flask import Blueprint, abort, g, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 from werkzeug.sansio.utils import host_is_trusted
-from .core.history.coversation import Conversation
 from .core.history.ticket import Ticket
 from . import config, connection_test
 from .exceptions import (
@@ -22,14 +22,12 @@ from .exceptions import (
 
 def handle_chat(message, conversation_id):
     from .core.iai_client import IAI_CLIENT
-    history = Conversation()
-    raw = IAI_CLIENT(history).response_completions(
-        message=message, conversation_id=conversation_id
+    tickets = Ticket(conversation_id)
+    result = IAI_CLIENT(tickets).response_completions(message)
+    tickets.history.insert_new_message(
+        tickets.cid, message, result["reply"], local=not result.get("model_reply", False)
     )
-    result = connection_test.decode_response(raw)
-    reply = connection_test.extract_reply(result)
-    history.insert_new_message(conversation_id,message,reply)
-    return {"reply": reply}
+    return result
 
 
 def demo_reply(message: str) -> dict:
@@ -55,6 +53,16 @@ def create_support_blueprint(chat_handler=None) -> Blueprint:
         "support", __name__, template_folder="templates",
         static_folder="static", static_url_path="/support/static",
     )
+
+    @bp.teardown_request
+    def close_history(error):
+        db = g.pop("history_conn", None)
+        if db is not None:
+            db.close()
+
+    @bp.errorhandler(sqlite3.Error)
+    def storage_error(error):
+        return jsonify(success=False, message="暫時無法讀取網站資料，請稍後重試。"), 503
 
     @bp.before_request
     def local_only():
@@ -123,8 +131,6 @@ def create_support_blueprint(chat_handler=None) -> Blueprint:
         if chat_handler is None:
             result = demo_reply(message)
         else:
-            if not config.public_settings()["has_api_key"]:
-                raise IaiConfigError("請先在客服設定儲存 iAI API Key。")
             try:
                 result = chat_handler(message=message, conversation_id=conversation_id)
             except TimeoutError:
@@ -148,7 +154,27 @@ def create_support_blueprint(chat_handler=None) -> Blueprint:
         status = result.get("tool_status")
         if isinstance(status, str) and status.strip():
             response["tool_status"] = status
+        if result.get("draft"):
+            response["draft"] = result["draft"]
         return jsonify(response)
+
+    @bp.post("/api/chat/confirm")
+    def confirm_ticket():
+        data = request.get_json()
+        if not isinstance(data, dict) or set(data) != {"conversation_id", "token", "cancel"}:
+            abort(400)
+        cid, token = data["conversation_id"], data["token"]
+        if not isinstance(cid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", cid):
+            abort(400)
+        if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", token):
+            abort(400)
+        if type(data["cancel"]) is not bool or chat_handler is None:
+            abort(400)
+        try:
+            reply = Ticket(cid).confirm(token, data["cancel"])
+        except ValueError as exc:
+            return jsonify(success=False, message=str(exc)), 409
+        return jsonify(success=True, conversation_id=cid, reply=reply)
 
     @bp.get("/settings")
     def settings():
