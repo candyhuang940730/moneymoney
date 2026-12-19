@@ -7,7 +7,8 @@ from time import monotonic
 from flask import Blueprint, abort, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 from werkzeug.sansio.utils import host_is_trusted
-
+from .core.history.coversation import Conversation
+from .core.history.ticket import Ticket
 from . import config, connection_test
 from .exceptions import (
     IaiConfigError,
@@ -21,12 +22,14 @@ from .exceptions import (
 
 def handle_chat(message, conversation_id):
     from .core.iai_client import IAI_CLIENT
-
-    raw = IAI_CLIENT().response_completions(
+    history = Conversation()
+    raw = IAI_CLIENT(history).response_completions(
         message=message, conversation_id=conversation_id
     )
     result = connection_test.decode_response(raw)
-    return {"reply": connection_test.extract_reply(result)}
+    reply = connection_test.extract_reply(result)
+    history.insert_new_message(conversation_id,message,reply)
+    return {"reply": reply}
 
 
 def demo_reply(message: str) -> dict:

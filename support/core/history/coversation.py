@@ -10,6 +10,7 @@ class Conversation:
         self.db_path = CONFIG_PATH.with_name("support.sqlite3")
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.schema_path = Path(__file__).with_name("conversation_schema.sql")
+        self.init_db()
     def init_db(self):
         with closing(sqlite3.connect(self.db_path)) as conn:
             conn.executescript(self.schema_path.read_text(encoding="utf-8"))
@@ -22,6 +23,7 @@ class Conversation:
         return g.history_conn
     
     def search_conversation(self,conversation_id):
+        self.conversation_id = conversation_id
         sql = """SELECT conversation_id, messages, created_at
         FROM conversations
         WHERE conversation_id = ?
