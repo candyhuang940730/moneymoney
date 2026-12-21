@@ -1,14 +1,16 @@
 """由主站註冊的本機 AI 客服與設定頁。"""
 
+import hashlib
 import http.client
+import secrets
+import sqlite3
 import re
 from time import monotonic
 
-from flask import Blueprint, abort, jsonify, render_template, request
+from flask import Blueprint, abort, g, jsonify, render_template, request, session
 from werkzeug.exceptions import HTTPException
 from werkzeug.sansio.utils import host_is_trusted
 from .core.history.coversation import Conversation
-from .core.history.ticket import Ticket
 from . import config, connection_test
 from .exceptions import (
     IaiConfigError,
@@ -20,16 +22,23 @@ from .exceptions import (
 )
 
 
+def _conversation_key(conversation_id):
+    # 同一個前端 UUID 在不同的登入身分或瀏覽器中不能共用歷史。
+    if "support_scope" not in session:
+        session["support_scope"] = secrets.token_urlsafe(24)
+    owner = session.get("site_user_id", "guest")
+    scope = f"{session['support_scope']}:{owner}:{conversation_id}"
+    return hashlib.sha256(scope.encode()).hexdigest()
+
+
 def handle_chat(message, conversation_id):
     from .core.iai_client import IAI_CLIENT
+
     history = Conversation()
-    raw = IAI_CLIENT(history).response_completions(
-        message=message, conversation_id=conversation_id
-    )
-    result = connection_test.decode_response(raw)
-    reply = connection_test.extract_reply(result)
-    history.insert_new_message(conversation_id,message,reply)
-    return {"reply": reply}
+    cid = _conversation_key(conversation_id)
+    result = IAI_CLIENT(history).response_completions(message, cid)
+    history.insert_new_message(cid, message, result["reply"], local_only=result.get("local_only", False))
+    return result
 
 
 def demo_reply(message: str) -> dict:
@@ -55,6 +64,16 @@ def create_support_blueprint(chat_handler=None) -> Blueprint:
         "support", __name__, template_folder="templates",
         static_folder="static", static_url_path="/support/static",
     )
+
+    @bp.teardown_request
+    def close_history(error):
+        connection = g.pop("history_conn", None)
+        if connection is not None:
+            connection.close()
+
+    @bp.errorhandler(sqlite3.Error)
+    def storage_error(error):
+        return jsonify(success=False, message="網站資料暫時無法存取，請稍後再試。"), 503
 
     @bp.before_request
     def local_only():
@@ -148,7 +167,31 @@ def create_support_blueprint(chat_handler=None) -> Blueprint:
         status = result.get("tool_status")
         if isinstance(status, str) and status.strip():
             response["tool_status"] = status
+        if "confirmation" in result:
+            response["confirmation"] = result["confirmation"]
         return jsonify(response)
+
+    @bp.post("/api/chat/confirm")
+    def confirm_action():
+        from .core.iai_client import IAI_CLIENT
+
+        data = request.get_json()
+        if not isinstance(data, dict) or set(data) != {"conversation_id", "token", "cancel"}:
+            abort(400)
+        cid, token, cancel = data["conversation_id"], data["token"], data["cancel"]
+        if not isinstance(cid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", cid):
+            abort(400)
+        if not isinstance(token, str) or len(token) != 32 or type(cancel) is not bool:
+            abort(400)
+        if chat_handler is None:
+            abort(403)
+        history = Conversation()
+        scoped = _conversation_key(cid)
+        reply = IAI_CLIENT.confirm_ticket(history, scoped, token, cancel)
+        if reply is None:
+            return jsonify(success=False, message="草稿已失效或已處理，請查詢工單狀態。"), 409
+        history.insert_new_message(scoped, "取消草稿" if cancel else "確認草稿", reply)
+        return jsonify(success=True, reply=reply, conversation_id=cid)
 
     @bp.get("/settings")
     def settings():

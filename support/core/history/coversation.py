@@ -55,7 +55,7 @@ class Conversation:
             )
         return cursor.rowcount == 1
 
-    def insert_new_message(self, conversation_id, user_text, assistant_text):
+    def insert_new_message(self, conversation_id, user_text, assistant_text, *, local_only=False):
         conn = self.connection()
         with conn:
             conn.execute(
@@ -70,12 +70,12 @@ class Conversation:
                 UPDATE conversations
                 SET messages = json_insert(
                     messages,
-                    '$[#]', json_object('role', 'user',      'content', ?),
-                    '$[#]', json_object('role', 'assistant', 'content', ?)
+                    '$[#]', json_object('role', 'user',      'content', ?, 'local_only', ?),
+                    '$[#]', json_object('role', 'assistant', 'content', ?, 'local_only', ?)
                 )
                 WHERE conversation_id = ?
                 """,
-                (user_text, assistant_text, conversation_id),
+                (user_text, local_only, assistant_text, local_only, conversation_id),
             )
 
     def delete_conversation(self, conversation_id):

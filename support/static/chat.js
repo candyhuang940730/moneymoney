@@ -69,6 +69,42 @@ function appendMessage(author, text, status) {
   messages.append(turn);
 }
 
+function showConfirmation(token) {
+  const cid = conversationId;
+  const actions = document.createElement("div");
+  actions.className = "questions";
+  const status = document.createElement("div");
+  status.setAttribute("role", "status");
+  for (const cancel of [false, true]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = cancel ? "取消" : "確認送出";
+    button.addEventListener("click", async () => {
+      if (actions.hidden || cid !== conversationId) return;
+      actions.hidden = true;
+      status.textContent = "處理中…";
+      try {
+        const response = await fetch(document.body.dataset.chatUrl + "/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversation_id: cid, token, cancel }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const data = await response.json();
+        if (response.ok && data.success && data.conversation_id === cid) {
+          status.textContent = data.reply;
+        } else {
+          status.textContent = data.message || "無法確認，請查詢工單狀態。";
+        }
+      } catch {
+        status.textContent = "未收到確認結果，請先查詢工單狀態。";
+      }
+    });
+    actions.append(button);
+  }
+  messages.append(actions, status);
+}
+
 function showFailure(message, reason) {
   failedMessage = message;
   document.querySelector("#error").textContent = reason;
@@ -79,7 +115,7 @@ async function submitMessage(message, retrying = false) {
   if (!ready || activeRequest || !message) return;
   const request = new AbortController();
   activeRequest = request;
-  const timer = setTimeout(() => request.abort(), (timeoutSeconds + 5) * 1000);
+  const timer = setTimeout(() => request.abort(), (2 * timeoutSeconds + 5) * 1000);
   failedMessage = "";
   failure.hidden = true;
   welcome.hidden = true;
@@ -104,6 +140,7 @@ async function submitMessage(message, retrying = false) {
       showFailure(message, "客服沒有回覆，請重新傳送。");
     } else {
       appendMessage("assistant", data.reply, data.tool_status);
+      if (data.confirmation) showConfirmation(data.confirmation);
     }
   } catch (error) {
     if (activeRequest !== request) return;
