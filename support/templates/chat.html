@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#080e0c">
+  <title>AI 客服｜Hydra Underground</title>
+  <link rel="stylesheet" href="{{ url_for('support.static', filename='chat.css') }}">
+  <script defer src="{{ url_for('support.static', filename='chat.js') }}"></script>
+</head>
+<body data-mode="{{ 'demo' if demo else 'live' }}"
+      data-settings-url="{{ url_for('support.load_settings') }}"
+      data-chat-url="{{ url_for('support.send_message') }}"{% if embedded %} class="embedded"{% endif %}>
+  {% if not embedded %}
+  <header>
+    <div class="brand"><span class="mark">H<i>/</i>U</span> HYDRA <b>UNDERGROUND</b></div>
+    <a href="{{ url_for('support.settings') }}">客服設定 <span aria-hidden="true">↗</span></a>
+  </header>
+  {% endif %}
+  <main>
+    <div class="toolbar">
+      <div class="identity">
+        {% if not embedded %}<h1>AI 客服</h1>{% endif %}
+        {% if demo %}<span class="mode">模擬模式</span>{% endif %}
+      </div>
+      <button id="reset" type="button" disabled>清除對話</button>
+    </div>
+    <div class="connection">
+      <span id="model">讀取模型設定中…</span>
+      <span id="key-state"></span>
+      <a id="configure" href="{{ url_for('support.settings') }}" {% if embedded %}target="_blank" rel="noopener noreferrer" {% endif %}hidden>前往設定</a>
+    </div>
+    <div class="chat-panel">
+      <div class="thread" id="thread" tabindex="0" aria-label="對話紀錄">
+        <div class="welcome" id="welcome">
+          <div class="signal" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <h2>你好，今天想了解什麼？</h2>
+          {% if demo %}<p>使用範例回覆，無須金鑰，也不會消耗 iAI 點數。</p>{% endif %}
+          <div class="questions">
+            <button type="button">怎麼查詢商品？</button>
+            <button type="button">在哪裡看任務進度？</button>
+            <button type="button">如何設定金鑰？</button>
+          </div>
+        </div>
+        <div id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+        <div id="pending" role="status" hidden>
+          客服回覆中<span aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <div id="failure" hidden>
+          <span role="alert" id="error"></span>
+          <button id="retry" type="button">重新傳送</button>
+        </div>
+      </div>
+      <form id="composer" method="post">
+        <textarea id="message" rows="2" aria-label="輸入訊息" placeholder="輸入訊息…" maxlength="2000" required></textarea>
+        <div class="controls">
+          <span>Enter 送出 · Shift + Enter 換行</span>
+          <button id="send" type="submit" disabled>送出 <span aria-hidden="true">↑</span></button>
+        </div>
+      </form>
+    </div>
+    {% if demo and not embedded %}<p class="footnote">目前僅供介面測試。儲存金鑰後仍會使用模擬回覆。</p>{% endif %}
+  </main>
+</body>
+</html>

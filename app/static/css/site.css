@@ -1008,3 +1008,105 @@ a { color: inherit; }
     font-weight: 400;
     line-height: 1;
 }
+
+/* 登入頁的浮動客服 */
+.support-widget {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 1100;
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+}
+.support-widget [hidden] { display: none !important; }
+.support-launcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 20px;
+  border: 1px solid #ceffac;
+  border-radius: 28px;
+  background: var(--green);
+  color: #102014;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 8px 32px #0008;
+}
+.support-launcher:hover, #support-retry:hover { background: #d2ffad; }
+.support-icon {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  width: 23px;
+  height: 18px;
+  border-radius: 6px;
+  background: #102014;
+  color: var(--green);
+  font: bold 16px/1 var(--mono);
+  letter-spacing: -2px;
+  padding-right: 2px;
+}
+.support-icon::after {
+  position: absolute;
+  bottom: -4px;
+  left: 4px;
+  border: 3px solid transparent;
+  border-top-color: #102014;
+  border-left-color: #102014;
+  content: "";
+}
+.support-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(400px, 100vw - 40px);
+  height: min(620px, 100vh - 110px);
+  height: min(620px, 100dvh - 110px);
+  overflow: hidden;
+  background: #0e1813;
+  border: 1px solid #48654d;
+  border-radius: 15px;
+  box-shadow: 0 20px 70px #000b;
+}
+.support-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 18px;
+  background: #192c20;
+  border-bottom: 1px solid var(--line-bright);
+}
+.support-heading strong { color: var(--green); font-size: 17px; }
+.support-heading a { margin-left: auto; font-size: 13px; text-decoration: none; }
+.support-heading a:hover { color: var(--green); }
+#support-close {
+  width: 36px;
+  height: 36px;
+  border: none;
+  color: var(--text);
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+}
+#support-close:hover { background: #294533; border-radius: 6px; }
+#support-frame { width: 100%; flex: 1; min-height: 0; border: 0; }
+#support-notice {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: 24px;
+  gap: 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+#support-status { margin: 0; }
+#support-retry { border: 0; border-radius: 4px; padding: 9px 18px; background: var(--green); color: #102014; }
+@media (max-width: 600px), (max-height: 510px) {
+  .support-widget { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .support-launcher { padding: 11px 16px; }
+  .support-launcher[aria-expanded="true"] { display: none; }
+  .support-panel { width: min(400px, 100vw - 24px); height: calc(100dvh - 24px - env(safe-area-inset-bottom)); }
+  .support-heading { padding-block: 5px; }
+}

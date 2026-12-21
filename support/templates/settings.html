@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080e0c">
+  <title>AI 客服設定｜Hydra Underground</title>
+  <link rel="stylesheet" href="{{ url_for('support.static', filename='settings.css') }}">
+  <script defer src="{{ url_for('support.static', filename='settings.js') }}"></script>
+</head>
+<body data-settings-url="{{ url_for('support.load_settings') }}">
+  <header>
+    <div class="brand"><span class="mark">H<i>/</i>U</span> HYDRA <b>UNDERGROUND</b></div>
+    <a class="link" href="{{ url_for('support.chat') }}">返回客服聊天室</a>
+  </header>
+  <main>
+    <div class="heading">
+      <h1>AI 客服設定</h1>
+      <span id="key-state" role="status">讀取中…</span>
+    </div>
+    <form id="settings" autocomplete="off" method="post">
+      <fieldset id="fields" disabled>
+        <section>
+          <div class="row">
+            <label for="key">iAI API Key</label>
+            <button type="button" class="link danger" id="clear" hidden>清除已存金鑰</button>
+          </div>
+          <div class="secret">
+            <input id="key" type="password" maxlength="4096" autocomplete="off"
+                   aria-describedby="key-note" placeholder="輸入個人 API Key" spellcheck="false">
+            <button type="button" id="reveal" aria-controls="key" aria-pressed="false">顯示</button>
+          </div>
+          <p id="key-note">金鑰以目前的 Windows 帳戶加密，儲存在本機。</p>
+        </section>
+        <section class="options">
+          <div>
+            <div class="row">
+              <label for="model">客服模型</label>
+              <button type="button" class="link" id="models">載入模型清單</button>
+            </div>
+            <div class="model-picker">
+              <input id="model" type="text" required maxlength="128" spellcheck="false"
+                     autocomplete="off" role="combobox" aria-autocomplete="list"
+                     aria-expanded="false" aria-controls="model-options" aria-describedby="model-note">
+              <button type="button" id="model-toggle" tabindex="-1"
+                      aria-label="切換模型清單" aria-controls="model-options"></button>
+              <ul id="model-options" role="listbox" aria-label="可用模型" hidden></ul>
+            </div>
+            <p id="model-note">可直接輸入模型名稱，或載入清單後選取。</p>
+          </div>
+          <div>
+            <div class="row"><label for="timeout">逾時秒數</label></div>
+            <input id="timeout" type="number" required min="1" max="300" step="1"
+                   inputmode="numeric" aria-describedby="timeout-note">
+            <p id="timeout-note">可設定 1 至 300 秒。</p>
+          </div>
+        </section>
+        <section class="actions">
+          <div class="buttons">
+            <button type="button" id="test">測試連線</button>
+            <button type="submit" class="primary">儲存設定</button>
+          </div>
+          <p>測試會使用目前欄位送出一次簡短對話，可能消耗 iAI 點數。</p>
+        </section>
+      </fieldset>
+      <div id="feedback" role="status" aria-live="polite"></div>
+      <button type="button" id="reload" hidden>重新讀取設定</button>
+    </form>
+  </main>
+</body>
+</html>

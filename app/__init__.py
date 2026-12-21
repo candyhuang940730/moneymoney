@@ -16,6 +16,9 @@ from app.ctf_center.routes import ctf_center_bp
 # 你的賣家貼文系統
 from app.website.market.posts import posts_bp
 
+from support.app import create_support_blueprint, handle_chat
+from app.gift import gift_bp
+
 
 def create_app() -> Flask:
     app = Flask(__name__)
@@ -47,6 +50,12 @@ def create_app() -> Flask:
 
     # 你的賣家貼文系統
     app.register_blueprint(posts_bp)
+
+    # AI 客服與主站共用同一個 Flask 應用程式。
+    app.register_blueprint(create_support_blueprint(chat_handler=handle_chat))
+
+    # 彩蛋需要讓同網路的手機讀取，不套用客服金鑰頁的本機限制。
+    app.register_blueprint(gift_bp)
 
     @app.get("/")
     def portal():

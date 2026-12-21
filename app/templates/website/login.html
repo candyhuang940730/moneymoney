@@ -247,17 +247,27 @@
   </div>
 
   <div class="dialog-content">
-    <p class="eyebrow">第一章 / 初來乍到</p>
+    <p class="eyebrow">序章 / 意外的禮物</p>
 
     <h2 id="story-title">
-      你已接近<br>
-      <span>Hydra 的入口。</span>
+      還沒登入，<br>
+      <span>就有人來打招呼。</span>
     </h2>
 
     <p id="story-lead" class="story-lead">
-      你是一名潛入地下交易網路的資安調查員。
-      Hydra 開放新買家註冊，讓你能以普通身分進入市場；
-      但管理層的身分與權限仍被藏了起來。
+      你受命調查 Hydra 的地下交易網路。值班紀錄裡有一件怪事。<br>
+      一名訪客還沒註冊，就從 AI 客服那裡收到了一份禮物。
+    </p>
+
+    <p class="story-objective">
+      關閉簡報，點開右下角的「AI 客服」，和它聊聊那份禮物。
+      找到第一面 FLAG 後，請回任務中心的序章提交。
+    </p>
+
+    <h3>第一章 / 初來乍到</h3>
+    <p class="story-lead">
+      Hydra 正在招募新買家，你可以用普通會員的身分進入市場。
+      管理層的身分與權限仍被藏了起來。
     </p>
 
     <p class="story-objective">
@@ -305,12 +315,32 @@
   </div>
 
   <span class="dialog-coordinate" aria-hidden="true">
-    H/U · 01/05
+    H/U · 00—01
   </span>
 </dialog>
+
+<aside class="support-widget" aria-label="AI 客服">
+  <section class="support-panel" id="support-panel" aria-labelledby="support-title" hidden>
+    <div class="support-heading">
+      <strong id="support-title">AI 客服</strong>
+      <a href="{{ url_for('support.settings') }}" target="_blank" rel="noopener noreferrer">客服設定 ↗</a>
+      <button type="button" id="support-close" aria-label="收合 AI 客服">×</button>
+    </div>
+    <div id="support-notice" role="status">
+      <p id="support-status">正在連線至客服…</p>
+      <button type="button" id="support-retry" hidden>重新連線</button>
+    </div>
+    <iframe id="support-frame" data-src="{{ url_for('support.chat_widget') }}" title="AI 客服聊天室" referrerpolicy="no-referrer" hidden></iframe>
+  </section>
+  <button type="button" class="support-launcher" aria-controls="support-panel" aria-expanded="false">
+    <span class="support-icon" aria-hidden="true">···</span>
+    AI 客服
+  </button>
+</aside>
 
 {% endblock %}
 
 {% block scripts %}
 <script defer src="{{ url_for('static', filename='js/story_intro.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/chat_widget.js') }}"></script>
 {% endblock %}
