@@ -3,11 +3,11 @@
 from contextlib import closing
 from functools import cached_property
 from itertools import islice
-import os
 
 from flask import current_app
 
 from app.ctf_center.routes import CHAPTERS, progress_connection
+from app.gift import gift_url
 from app.website.market.posts import get_db as get_posts_db
 from app.website.routes import load_products
 from .core.history.coversation import Conversation
@@ -160,6 +160,6 @@ class tools:
             )
             return cursor.rowcount == 1
 
-    def get_a_gift(self) -> dict:
-        base = current_app.config.get("HYDRA_PUBLIC_URL") or os.getenv("HYDRA_PUBLIC_URL", "")
-        return {"url": base.rstrip("/") + "/gift"}
+    def get_a_gift(self) -> str:
+        """回傳可直接分享的完整彩蛋網址。"""
+        return gift_url()

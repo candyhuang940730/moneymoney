@@ -7,12 +7,17 @@ FLAG_2 = os.environ.get("HYDRA_FLAG_2", "FLAG{Logic_Is_Wealth_In_Darkness}")
 FLAG_3 = os.environ.get("HYDRA_FLAG_3", "FLAG{Dark_Comms_XSS_Admin_Bot}")
 
 
+def get_prologue_flag() -> str:
+    return os.environ.get("HYDRA_FLAG_0", "FLAG{an_unexpected_gift_from_hydra}")
+
+
 def get_admin_coupon_flag() -> str:
     return os.environ.get("ADMIN_COUPON_FLAG", "FLAG{Hydra_Admin_Coupon_Verified}")
 
 
 def get_chapter_flags() -> dict[str, str]:
     return {
+        "00": get_prologue_flag(),
         "01": get_admin_coupon_flag(),
         "02": FLAG_2,
         "03": FLAG_3,

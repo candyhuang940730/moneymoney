@@ -16,14 +16,20 @@
     <section class="center-hero" aria-labelledby="center-title">
       <div class="center-hero-copy">
         <p class="eyebrow">任務中心 / 調查檔案 H-U</p>
-        <h1 id="center-title">從入口開始，<br><span>追到最深處。</span></h1>
-        <p>這裡是你的作戰終端，不屬於 Hydra 網站。閱讀調查路線，進入目標網路尋找線索；取得 FLAG 後，將它帶回此處。</p><a class="center-action"
+        <h1 id="center-title">從一段對話，<br><span>找出第一條線索。</span></h1>
+        <p>Hydra 的登入頁有位隨時在線的 AI 客服。先和它聊聊，看看它會送你什麼。每次找到 FLAG，就回到對應的任務檔案提交。</p><a class="center-action"
           href="{{ url_for('website.login', intro=1) }}">前往地下網站 <span aria-hidden="true">↗</span></a>
       </div>
-      <div class="case-card" aria-label="調查檔案概況"><span>檔案編號 / H-U-01</span><strong>HYDRA</strong>
+      <div class="case-card" aria-label="調查檔案概況"><span>檔案編號 / H-U-00</span><strong>HYDRA</strong>
         <div class="case-card-rule"></div>
-        <p>調查範圍<br><b>五個章節</b></p>
-        <p>目前目標<br><b>以買家身分調查入口</b></p><span class="case-card-stamp">機密 / 限調查員閱覽</span>
+        <p>調查範圍<br><b>序章與四個正篇</b></p>
+        <p>目前目標<br><b>
+          {% if current_chapter %}
+            {{ current_chapter.title }}{% if current_chapter.number not in available %}（待開放）{% endif %}
+          {% else %}
+            全部完成
+          {% endif %}
+        </b></p><span class="case-card-stamp">機密 / 限調查員閱覽</span>
       </div>
     </section>
 

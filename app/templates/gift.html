@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08110e">
+  <title>帥氣老師的 IG｜Hydra Underground</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/gift.css') }}">
+</head>
+<body>
+  <main>
+    <header><strong>H<i>/</i>U</strong> HYDRA UNDERGROUND <span>01 / 01</span></header>
+    <article>
+      <div class="tag"><b aria-hidden="true">✦</b> 隱藏彩蛋</div>
+      <h1>帥氣老師的 <em>IG</em></h1>
+      <p>用手機相機掃描下方的 QR Code</p>
+      <a class="qr" href="{{ url_for('gift.image') }}" aria-label="直接開啟彩蛋圖片">
+        <img src="{{ url_for('gift.qr') }}" alt="帥氣老師的 IG 掃描碼" width="300" height="300">
+      </a>
+      <p class="origin">{{ origin }}</p>
+      {% if local %}
+      <p class="notice">目前僅供本機預覽。使用手機掃描前，請先改用電腦的區域網路 IP 開啟此頁。</p>
+      {% endif %}
+    </article>
+    <footer><span>已經在用手機？</span><a href="{{ url_for('gift.image') }}">直接開啟圖片 ↗</a></footer>
+  </main>
+  {% if prologue_flag %}
+  <samp class="echo">{{ prologue_flag }}</samp>
+  {% endif %}
+</body>
+</html>

@@ -49,6 +49,38 @@ async function loadSettings() {
   refreshControls();
 }
 
+function appendGiftLink(bubble, text) {
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return;
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.pathname !== "/gift") return;
+  const link = document.createElement("a");
+  link.href = url.href;
+  link.textContent = text;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.textContent = "複製連結";
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      copy.textContent = "已複製";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copy.textContent = "已選取，請手動複製";
+    }
+  });
+  bubble.replaceChildren(link, document.createElement("br"), copy);
+}
+
 function appendMessage(author, text, status) {
   const turn = document.createElement("div");
   turn.className = "turn " + author;
@@ -65,6 +97,7 @@ function appendMessage(author, text, status) {
   const bubble = document.createElement("div");
   bubble.className = "bubble";
   bubble.textContent = text;
+  if (author === "assistant" && status === "get_a_gift") appendGiftLink(bubble, text);
   turn.append(bubble);
   messages.append(turn);
 }

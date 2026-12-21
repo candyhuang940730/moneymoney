@@ -154,6 +154,9 @@ class IAI_CLIENT:
         if name in _WRITES:
             return self._preview(conversation_id, name, arguments)
         result = _HANDLERS[name](tools(conversation_id), **arguments)
+        if name == "get_a_gift":
+            # 網址由網站產生，避免模型改寫或附上其他文字。
+            return {"reply": result, "tool_status": name, "local_only": True}
         if name == "draft_ticket":
             return self._preview(conversation_id, "create_ticket", result)
         return {"data": result}
