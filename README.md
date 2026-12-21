@@ -7,7 +7,7 @@
 請用 Anaconda Prompt 或已初始化 Conda 的 CMD，切換到包含 `environment.yml` 的專案根目錄。下方路徑請依實際下載位置調整。
 
 ```cmd
-cd /d "C:\Users\Computer\Documents\CTF\moneymoney"
+cd /d "自行填入"
 ```
 
 ### 第一次建立
