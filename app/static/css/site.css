@@ -1076,8 +1076,8 @@ a { color: inherit; }
   background: #192c20;
   border-bottom: 1px solid var(--line-bright);
 }
-.support-heading strong { color: var(--green); font-size: 17px; }
-.support-heading a { margin-left: auto; font-size: 13px; text-decoration: none; }
+.support-heading strong { margin-right: auto; color: var(--green); font-size: 17px; }
+.support-heading a { font-size: 13px; text-decoration: none; }
 .support-heading a:hover { color: var(--green); }
 #support-close {
   width: 36px;

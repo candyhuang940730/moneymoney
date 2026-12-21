@@ -12,7 +12,14 @@ const messages = document.querySelector("#messages");
 const pending = document.querySelector("#pending");
 const failure = document.querySelector("#failure");
 const questions = document.querySelectorAll(".questions button");
-let conversationId = crypto.randomUUID();
+
+// 一般 HTTP 的區網頁面可能沒有 randomUUID，使用 16 位元組隨機值識別對話。
+function newConversationId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+let conversationId = newConversationId();
 let activeRequest = null;
 let failedMessage = "";
 let ready = demo;
@@ -36,15 +43,19 @@ async function loadSettings() {
     if (!response.ok) throw new Error();
     const settings = await response.json();
     model.textContent = (demo ? "預設模型 · " : "模型 · ") + settings.model;
-    state.textContent = settings.has_api_key ? "金鑰已儲存" : "尚未設定金鑰";
-    configure.hidden = settings.has_api_key;
+    if (configure) {
+      state.textContent = settings.has_api_key ? "金鑰已儲存" : "尚未設定金鑰";
+      configure.hidden = settings.has_api_key;
+    } else {
+      state.textContent = demo || settings.has_api_key ? "" : "客服尚未啟用，請聯絡主機管理者。";
+    }
     ready = demo || settings.has_api_key;
     timeoutSeconds = settings.timeout_seconds;
   } catch {
     ready = demo;
     model.textContent = "無法讀取客服設定";
     state.textContent = "";
-    configure.hidden = false;
+    if (configure) configure.hidden = false;
   }
   refreshControls();
 }
@@ -213,7 +224,7 @@ retry.addEventListener("click", () => submitMessage(failedMessage, true));
 reset.addEventListener("click", () => {
   activeRequest?.abort();
   activeRequest = null;
-  conversationId = crypto.randomUUID();
+  conversationId = newConversationId();
   messages.replaceChildren();
   failedMessage = "";
   input.value = "";

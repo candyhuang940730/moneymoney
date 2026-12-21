@@ -1,4 +1,4 @@
-"""由主站註冊的本機 AI 客服與設定頁。"""
+"""主站共用的 AI 客服與主機端設定頁。"""
 
 import hashlib
 import http.client
@@ -75,12 +75,22 @@ def create_support_blueprint(chat_handler=None) -> Blueprint:
     def storage_error(error):
         return jsonify(success=False, message="網站資料暫時無法存取，請稍後再試。"), 503
 
-    @bp.before_request
-    def local_only():
-        request.max_content_length = 16 * 1024
-        if request.remote_addr not in {"127.0.0.1", "::1"} or not host_is_trusted(
+    # 訪客可以直接使用客服。共用金鑰和模型的管理操作仍由主機負責。
+    public_endpoints = {
+        "support.static", "support.chat", "support.chat_widget",
+        "support.load_settings", "support.send_message", "support.confirm_action",
+    }
+
+    @bp.app_template_global()
+    def can_manage_support():
+        return request.remote_addr in {"127.0.0.1", "::1"} and host_is_trusted(
             request.host, ("127.0.0.1", "localhost", "[::1]")
-        ):
+        )
+
+    @bp.before_request
+    def check_support_request():
+        request.max_content_length = 16 * 1024
+        if request.endpoint not in public_endpoints and not can_manage_support():
             abort(403)
         if request.method == "POST":
             if (request.headers.get("Origin") != request.host_url.rstrip("/")
@@ -112,7 +122,8 @@ def create_support_blueprint(chat_handler=None) -> Blueprint:
     def request_error(error):
         messages = {
             400: "請確認送出的資料格式。",
-            403: "請從本機客服頁面操作。",
+            403: ("請從本站的客服頁面操作。" if request.endpoint in public_endpoints
+                  else "客服設定由主機統一管理。"),
             413: "送出的資料過長，請縮短內容。",
             500: "本機客服服務發生錯誤，請稍後再試。",
         }
@@ -143,7 +154,7 @@ def create_support_blueprint(chat_handler=None) -> Blueprint:
             result = demo_reply(message)
         else:
             if not config.public_settings()["has_api_key"]:
-                raise IaiConfigError("請先在客服設定儲存 iAI API Key。")
+                raise IaiConfigError("客服尚未啟用，請聯絡主機管理者設定 iAI 金鑰。")
             try:
                 result = chat_handler(message=message, conversation_id=conversation_id)
             except TimeoutError:

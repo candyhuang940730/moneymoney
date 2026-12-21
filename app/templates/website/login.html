@@ -323,7 +323,9 @@
   <section class="support-panel" id="support-panel" aria-labelledby="support-title" hidden>
     <div class="support-heading">
       <strong id="support-title">AI 客服</strong>
+      {% if can_manage_support() %}
       <a href="{{ url_for('support.settings') }}" target="_blank" rel="noopener noreferrer">客服設定 ↗</a>
+      {% endif %}
       <button type="button" id="support-close" aria-label="收合 AI 客服">×</button>
     </div>
     <div id="support-notice" role="status">

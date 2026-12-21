@@ -11,10 +11,13 @@
 <body data-mode="{{ 'demo' if demo else 'live' }}"
       data-settings-url="{{ url_for('support.load_settings') }}"
       data-chat-url="{{ url_for('support.send_message') }}"{% if embedded %} class="embedded"{% endif %}>
+  {% set manage = can_manage_support() %}
   {% if not embedded %}
   <header>
     <div class="brand"><span class="mark">H<i>/</i>U</span> HYDRA <b>UNDERGROUND</b></div>
+    {% if manage %}
     <a href="{{ url_for('support.settings') }}">客服設定 <span aria-hidden="true">↗</span></a>
+    {% endif %}
   </header>
   {% endif %}
   <main>
@@ -28,7 +31,9 @@
     <div class="connection">
       <span id="model">讀取模型設定中…</span>
       <span id="key-state"></span>
+      {% if manage %}
       <a id="configure" href="{{ url_for('support.settings') }}" {% if embedded %}target="_blank" rel="noopener noreferrer" {% endif %}hidden>前往設定</a>
+      {% endif %}
     </div>
     <div class="chat-panel">
       <div class="thread" id="thread" tabindex="0" aria-label="對話紀錄">
@@ -41,7 +46,7 @@
           <div class="questions">
             <button type="button">怎麼查詢商品？</button>
             <button type="button">在哪裡看任務進度？</button>
-            <button type="button">如何設定金鑰？</button>
+            <button type="button">{% if manage %}如何設定金鑰？{% else %}如何建立客服工單？{% endif %}</button>
           </div>
         </div>
         <div id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
