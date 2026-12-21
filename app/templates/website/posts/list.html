@@ -37,6 +37,10 @@
                 地下商品市場
             </a>
 
+            <a class="header-link" href="{{ url_for('website.admin_dashboard') }}">
+                管理員後台
+            </a>
+
             <a class="header-link" href="{{ url_for('website.index') }}">
                 地下網站
             </a>
@@ -155,7 +159,7 @@
 
                     <!-- 商品價格 -->
                     <p class="seller-price">
-                        NT$ {{ "{:,}".format(post.price) }}
+                        BTC {{ "{:,}".format(post.price) }}
                     </p>
 
                     <!-- 商品介紹 -->

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}存取遭拒｜Hydra Underground 管理員後台{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/posts.css') }}">
+
+<!-- HINT: 管理員驗證僅檢查 Cookie `hydra_auth` 內的 Base64 JSON（例如 {"uid":1,"username":"...","role":"admin","is_admin":true}），未驗證簽章 -->
+
+<div class="page-shell">
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('website.index') }}">
+      <span class="brand-mark">H<span>/</span>U</span>
+      <span class="brand-name">HYDRA <strong>UNDERGROUND</strong></span>
+    </a>
+    <div class="header-actions">
+      <a class="header-link" href="{{ url_for('website.products') }}">地下商品市場</a>
+      <a class="header-link" href="{{ url_for('posts.post_list') }}">賣家情報區</a>
+      <a class="header-link" href="{{ url_for('ctf_center.index') }}">任務中心</a>
+      <a class="header-link" href="{{ url_for('website.index') }}">登入首頁</a>
+    </div>
+  </header>
+
+  <main class="seller-main">
+    <div class="seller-status" style="color: #ff9d94;">
+      <span class="status-dot" style="background: var(--red); box-shadow: 0 0 10px rgba(187, 104, 94, 0.8);"></span>
+      ACCESS DENIED // ADMIN_CLEARANCE_REQUIRED (HTTP 403)
+    </div>
+
+    <section class="seller-hero">
+      <p class="eyebrow" style="color: #e59990;">RESTRICTED TERMINAL / PRIVILEGE CHECK</p>
+      <h1>權限不足，<br><span style="color: #ff9d94;">管理員後台已鎖定。</span></h1>
+      <p class="seller-description">
+        使用者管理頁面（Admin Dashboard）僅允許具備管理員權限的通行憑證存取。
+        系統已檢驗你目前的身分憑證，但未通過管理員權限檢查。
+      </p>
+    </section>
+
+    <section class="seller-detail-card" style="margin-top: 32px; border-color: rgba(187, 104, 94, 0.6);">
+      <div class="seller-card-top" style="color: #e59990;">
+        <span>TOKEN INSPECTION</span>
+        <span>HYDRA AUTH GATE</span>
+      </div>
+
+      <h2 style="margin-top: 18px;">目前伺服器解析到的憑證內容</h2>
+      <div style="background: #050a08; border: 1px solid var(--line); padding: 16px; margin: 16px 0; font-family: var(--mono); font-size: 13px; line-height: 1.8;">
+        <div>登入帳號：<strong>{{ current_user.UserName if current_user else '未登入' }}</strong></div>
+        <div>憑證 Role：<strong style="color: #ebd188;">{{ claims.get('role', 'unknown') }}</strong></div>
+        <div>憑證 is_admin：<strong style="color: #ff9d94;">{{ claims.get('is_admin', False) }}</strong></div>
+        <div style="margin-top: 10px; word-break: break-all; color: var(--muted);">
+          Cookie (<code>hydra_auth</code>)：<code>{{ raw_token }}</code>
+        </div>
+      </div>
+
+      <div class="investigation-box" style="margin-top: 22px;">
+        <h3>調查提示 / 弱驗證線索</h3>
+        <ul style="grid-template-columns: 1fr;">
+          <li>登入後瀏覽器被寫入了一個名為 <code>hydra_auth</code> 的 Cookie（開頭常見 <code>eyJ...</code>，屬於 Base64 編碼的 JSON）。</li>
+          <li>觀察 HTTP 回應標頭（<code>X-Hydra-Auth-Hint</code>）或頁面原始碼註解，確認伺服器是否對這份憑證驗證了加密簽章。</li>
+          <li>嘗試在開發者工具（DevTools → Application → Cookies）解碼並修改權限欄位為管理員後重新編碼，再重新整理此頁面。</li>
+        </ul>
+      </div>
+
+      <div class="seller-post-actions" style="margin-top: 24px;">
+        <a class="seller-button" href="{{ url_for('website.admin_dashboard') }}">重新驗證憑證 ↗</a>
+        <a class="seller-back" href="{{ url_for('website.products') }}">← 返回商品市場</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>HYDRA UNDERGROUND / ADMIN GATE</span>
+    <span>本機授權資安教學靶場</span>
+  </footer>
+</div>
+{% endblock %}
