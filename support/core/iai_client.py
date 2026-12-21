@@ -22,10 +22,12 @@ class IAI_CLIENT:
 
     def send_request(self, message, *, model: str | None = None):
         url = urlsplit(self._settings.base_url)
+        tool_list = []
         SYSTEM_PROMPT = (
             "你是 Hydra Underground 網站的 AI 客服，請使用繁體中文回答使用者問題。"
             "你的工作是協助使用者了解商品、賣家貼文、任務進度與客服工單。"
             "需要查詢實際資料或執行操作時，只根據本次取得的工具結果回答。"
+            f"你可以使用的工具如下:{tool_list}，"
             "如果功能尚未開放，請直接說明；只有操作成功後才能告知使用者已完成。"
         )
         header = {
@@ -35,6 +37,7 @@ class IAI_CLIENT:
         payload = {
             "model": self._settings.model if model is None else model,
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}]+message
+            }
         request_path = f"{url.path}/chat/completions"
         #############發送請求給iai
         payload = json.dumps(payload)

@@ -69,8 +69,4 @@ class Ticket:
     def update_status(self, ticket_id, new_status):
         return self.update_ticket(ticket_id, status=new_status)
 
-    def delete_ticket(self, ticket_id):
-        conn = self.connection()
-        with conn:
-            cursor = conn.execute("DELETE FROM tickets WHERE ticket_id = ?", (ticket_id,))
-        return cursor.rowcount == 1
+
