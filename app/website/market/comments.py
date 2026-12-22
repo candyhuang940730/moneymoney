@@ -1,4 +1,4 @@
-"""HYDRA Underground 買家留言區與第三章「暗地通訊」舉報審核關卡。
+"""HYDRA Underground 買家留言區與第四章「暗地通訊」舉報審核關卡。
 
 由 app.website.market.posts 在檔案末端匯入，共用同一個 posts_bp 與 seller_posts.sqlite3。
 此模組實作買家留言（新增、編輯、刪除、舉報）與管理員舉報審核機制。
@@ -70,7 +70,7 @@ def _detect_xss_vector(content: str) -> bool:
 
 
 def _simulate_admin_review(content: str) -> tuple[bool, str]:
-    """模擬管理員檢視被舉報留言的行為（第三章「暗地通訊」本機靶場機制）。"""
+    """模擬管理員檢視被舉報留言的行為（第四章「暗地通訊」本機靶場機制）。"""
     if _detect_xss_vector(content):
         return (
             True,
@@ -275,7 +275,7 @@ def report_comment(post_id, comment_id):
 
 @posts_bp.get("/moderation")
 def moderation_queue():
-    """管理員檢視被舉報留言的審核終端（第三章真實管理介面）。"""
+    """管理員檢視被舉報留言的審核終端（第四章真實管理介面）。"""
     user = current_site_user()
     if user is None:
         return redirect(url_for("website.index"))

@@ -67,7 +67,7 @@ def create_website_blueprint(db: Database):
 
         return wrapper
 
-    # 離開商品頁（請求其他頁面）時，把被竄改的權限憑證改回 standard。
+    # 離開商品頁（請求其他頁面）時，把被竄改的權限憑證改回 user。
     # 商品頁本身、商品頁用到的 API 與靜態檔不算離開；endpoint 為 None（如 favicon 404）也略過。
     TIER_SCOPE = {
         "website.products",
@@ -85,12 +85,12 @@ def create_website_blueprint(db: Database):
         if (
             request.endpoint
             and request.endpoint not in TIER_SCOPE
-            and request.cookies.get("hydra_tier", "standard") != "standard"
+            and request.cookies.get("hydra_tier", "user") != "user"
             and not any(
                 "hydra_tier" in h for h in response.headers.getlist("Set-Cookie")
             )
         ):
-            response.set_cookie("hydra_tier", "standard", samesite="Lax")
+            response.set_cookie("hydra_tier", "user", samesite="Lax")
         return response
 
     @website_bp.get("/")
@@ -207,10 +207,10 @@ def create_website_blueprint(db: Database):
         is_admin_user = bool(result["is_admin"])
         session["admin_coupon_pending"] = is_admin_user
 
-        # 登入成功後進入商品市場；管理員維持 admin tier，一般使用者重設為 standard
+        # 登入成功後進入商品市場；管理員維持 admin tier，一般使用者重設為 user
         response = redirect(url_for("website.products"))
         response.set_cookie(
-            "hydra_tier", "admin" if is_admin_user else "standard", samesite="Lax"
+            "hydra_tier", "admin" if is_admin_user else "user", samesite="Lax"
         )
         response.set_cookie(
             "hydra_auth", encode_hydra_auth_cookie(result), samesite="Lax"
@@ -253,12 +253,12 @@ def create_website_blueprint(db: Database):
             )
         )
 
-        # 保留原本的 Cookie 功能（管理員預設 admin，一般使用者預設 standard）
+        # 保留原本的 Cookie 功能（管理員預設 admin，一般使用者預設 user）
         if "hydra_tier" not in request.cookies:
             default_tier = (
                 "admin"
                 if (current_site_user and bool(current_site_user["is_admin"]))
-                else "standard"
+                else "user"
             )
             response.set_cookie("hydra_tier", default_tier, samesite="Lax")
         if "hydra_auth" not in request.cookies and current_site_user:
@@ -316,7 +316,7 @@ def create_website_blueprint(db: Database):
         # 1. 主向量：Cookie 竄改 (hydra_tier=admin / root / tier-root)
         # 2. 次向量：Mass Assignment (JSON 請求體攜帶 role="admin" 或 is_admin=true)
         # 3. 正常已登入系統管理員帳號
-        cookie_tier = request.cookies.get("hydra_tier", "standard").strip().lower()
+        cookie_tier = request.cookies.get("hydra_tier", "user").strip().lower()
         body_role = str(data.get("role", "")).strip().lower()
         body_is_admin = bool(data.get("is_admin", False))
         current_site_user = load_site_user()

@@ -23,6 +23,10 @@ def get_admin_dashboard_flag() -> str:
     )
 
 
+def get_seller_idor_flag() -> str:
+    return os.environ.get("SELLER_IDOR_FLAG", "FLAG{Hydra_IDOR_Private_Intel}")
+
+
 FLAG_4 = get_admin_dashboard_flag()
 
 
@@ -31,6 +35,7 @@ def get_chapter_flags() -> dict[str, str]:
         "00": get_prologue_flag(),
         "01": get_admin_coupon_flag(),
         "02": FLAG_2,
-        "03": FLAG_3,
-        "04": get_admin_dashboard_flag(),
+        "03": get_seller_idor_flag(),
+        "04": FLAG_3,
+        "05": get_admin_dashboard_flag(),
     }

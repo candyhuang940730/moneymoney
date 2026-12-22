@@ -23,7 +23,7 @@ from flask import (
 from app.flag_settings import get_admin_dashboard_flag
 from app.website.database import DEFAULT_ADMIN_USERNAME, Database
 
-# 管理員 Dashboard 解鎖 FLAG，與任務中心第四章共用設定
+# 管理員 Dashboard 解鎖 FLAG，與任務中心第五章共用設定
 ADMIN_DASHBOARD_FLAG = get_admin_dashboard_flag()
 
 

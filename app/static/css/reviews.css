@@ -22,7 +22,7 @@
 .hydra-reviews__reply-form{margin-top:13px;padding:12px}
 .hydra-reviews__empty{padding:20px;text-align:center;color:#819c87;border:1px dashed #355143}
 
-/* HYDRA Underground / Buyer Comment Area (CH-03) */
+/* HYDRA Underground / Buyer Comment Area (CH-04) */
 .hydra-comments{margin:30px 0 48px;padding:28px;border:1px solid #304a3a;background:linear-gradient(135deg,#0b1c14,#070e0b);color:#dce7db}
 .hydra-comments select,.hydra-comments textarea{box-sizing:border-box;width:100%;background:#07100b;border:1px solid #345141;color:#f1f7f0;padding:12px 13px;font:14px sans-serif;border-radius:2px}
 .hydra-comments select:focus,.hydra-comments textarea:focus{outline:1px solid #b8f58b;box-shadow:0 0 14px #75cc7826}

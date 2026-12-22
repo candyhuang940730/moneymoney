@@ -1,7 +1,7 @@
 <section class="hydra-comments" id="buyer-comments" aria-labelledby="hydra-comments-title">
   <div class="hydra-reviews__heading">
     <div>
-      <p class="hydra-reviews__eyebrow">HYDRA / DARK COMMS · CH-03</p>
+      <p class="hydra-reviews__eyebrow">HYDRA / DARK COMMS · CH-04</p>
       <h2 id="hydra-comments-title">買家留言討論區</h2>
     </div>
     <div class="hydra-comments__count">
@@ -13,8 +13,8 @@
   {% for category, message in get_flashed_messages(with_categories=true) %}
     {% if category == 'comment_flag' %}
       <div class="hydra-comments__flag-box" role="status">
-        <strong>CHAPTER 03 COMPLETE / ADMIN SESSION COMPROMISED</strong>
-        <p>管理員開啟舉報留言後觸發異常腳本，取得第三章通關憑證：</p>
+        <strong>CHAPTER 04 COMPLETE / ADMIN SESSION COMPROMISED</strong>
+        <p>管理員開啟舉報留言後觸發異常腳本，取得第四章通關憑證：</p>
         <code>{{ message }}</code>
       </div>
     {% elif category in ['comment_success', 'comment_error'] %}
@@ -53,7 +53,7 @@
           {% endif %}
         </div>
 
-        {# 第三章「暗地通訊」本機靶場：留言內容刻意未經 HTML 跳脫，供 Stored XSS 教學演練 #}
+        {# 第四章「暗地通訊」本機靶場：留言內容刻意未經 HTML 跳脫，供 Stored XSS 教學演練 #}
         <div class="hydra-comments__body">{{ comment.content | safe }}</div>
 
         {% if comment.admin_response %}

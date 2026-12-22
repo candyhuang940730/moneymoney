@@ -22,8 +22,10 @@ from flask import (
     url_for,
 )
 
-posts_bp = Blueprint("posts", __name__, url_prefix="/site/posts")
+from app.flag_settings import get_seller_idor_flag
 
+posts_bp = Blueprint("posts", __name__, url_prefix="/site/posts")
+ 
 CATEGORIES = ["電子產品", "服飾配件", "生活用品", "遊戲娛樂", "收藏商品", "其他"]
 STATUSES = {"active": "上架中", "inactive": "已下架", "draft": "草稿"}
 
@@ -521,9 +523,7 @@ def setup_idor_posts(conn):
         demo_posts,
     )
 
-    flag = os.environ.get("SELLER_IDOR_FLAG")
-    if not flag:
-        abort(503, description="尚未設定 IDOR Flag")
+    flag = get_seller_idor_flag()
 
     # 將 Flag 放在 seller02 的私人草稿。
     conn.execute(
@@ -537,8 +537,8 @@ def setup_idor_posts(conn):
     conn.commit()
 
 
-@posts_bp.route("/ctf/idor")
-@posts_bp.route("/ctf/idor/<int:post_id>")
+@posts_bp.route("/history")
+@posts_bp.route("/history/<int:post_id>")
 def seller_idor_challenge(post_id=None):
     # 只允許明確啟用的本機測試環境。
     if (

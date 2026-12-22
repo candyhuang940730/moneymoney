@@ -13,8 +13,9 @@ CHAPTERS = (
     {"number": "00", "title": "序章・意外的禮物", "summary": "到登入頁和 AI 客服聊聊，看看它為訪客準備了什麼。找到 FLAG 後，回來這裡提交。"},
     {"number": "01", "title": "初來乍到", "summary": "建立買家身分，調查入口與身分驗證"},
     {"number": "02", "title": "資本累積", "summary": "交易、市場與帳戶之間的線索"},
-    {"number": "03", "title": "暗地通訊", "summary": "留言、舉報與管理操作"},
-    {"number": "04", "title": "伺服器滲透", "summary": "上傳內容與內部服務"},
+    {"number": "03", "title": "私人情報", "summary": "從賣家情報區的歷史交易紀錄中，調查存取控制與越權線索"},
+    {"number": "04", "title": "暗地通訊", "summary": "留言、舉報與管理操作"},
+    {"number": "05", "title": "伺服器滲透", "summary": "上傳內容與內部服務"},
 )
 
 

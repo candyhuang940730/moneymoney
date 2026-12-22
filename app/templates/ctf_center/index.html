@@ -22,7 +22,7 @@
       </div>
       <div class="case-card" aria-label="調查檔案概況"><span>檔案編號 / H-U-00</span><strong>HYDRA</strong>
         <div class="case-card-rule"></div>
-        <p>調查範圍<br><b>序章與四個正篇</b></p>
+        <p>調查範圍<br><b>序章與五個正篇</b></p>
         <p>目前目標<br><b>
           {% if current_chapter %}
             {{ current_chapter.title }}{% if current_chapter.number not in available %}（待開放）{% endif %}
@@ -37,7 +37,7 @@
       <div class="section-heading">
         <div>
           <p class="eyebrow">調查路線</p>
-          <h2 id="chapters-title">五份任務檔案</h2>
+          <h2 id="chapters-title">六份任務檔案</h2>
         </div><span>{{ completed|length }}／{{ chapters|length }} 章完成</span>
       </div>
       <ol class="chapter-list">
